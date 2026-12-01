@@ -57,7 +57,8 @@ async function receive(request, kv) {
   if (type.includes('multipart/form-data')) {
     const fd = await request.formData()
     if (clean(fd.get('website') || fd.get('_honey'))) return { spam: true }
-    Object.assign(it, {
+    if (clean(fd.get('kind')) === 'alert') Object.assign(it, { kind: 'alert', name: clean(fd.get('name'), 120), email: clean(fd.get('email'), 160), area: clean(fd.get('area'), 120) })
+    else Object.assign(it, {
       kind: 'application', name: clean(fd.get('name'), 120), email: clean(fd.get('email'), 160), phone: clean(fd.get('phone'), 40),
       position: clean(fd.get('position'), 160), message: clean(fd.get('coverLetter') || fd.get('cover_letter'), 6000),
     })
@@ -70,7 +71,8 @@ async function receive(request, kv) {
   } else {
     const b = await request.json().catch(() => ({}))
     if (clean(b.website || b._honey)) return { spam: true }
-    const kind = b.kind === 'alert' ? 'alert' : 'contact'
+    if (b.kind === 'alert') return { error: 'Please attach your CV to sign up for job alerts.' }
+    const kind = 'contact'
     Object.assign(it, { kind, name: clean(b.name, 120), email: clean(b.email, 160) })
     if (kind === 'alert') it.area = clean(b.area, 120)
     else Object.assign(it, {

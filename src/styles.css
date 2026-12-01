@@ -2068,3 +2068,4 @@ html[lang="ar"] .hero__title { line-height: 1.25; letter-spacing: 0; }
 .ca-mypw small.ca-pw-warn { color: #9a5b00; }
 .ca-mypw small.ca-pw-done { display: block; background: #e6f6ec; color: #18794e; padding: 6px 8px; border-radius: 8px; font-weight: 600; }
 .ca-mypw small.ca-pw-err { display: block; background: #fdecec; color: #b42318; padding: 6px 8px; border-radius: 8px; }
+.dropzone--sm { padding: 14px; font-size: 13.5px; }
