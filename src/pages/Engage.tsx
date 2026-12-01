@@ -292,6 +292,47 @@ export function ProjectDetail({ slug }: { slug: string }) {
 }
 
 /* ============================== CAREERS ============================== */
+const tidy = (x: string) => x.replace(/^\s*[-–•]\s*/, '').trim()
+function JobList({ title, items }: { title: string; items: string[] }) {
+  const [all, setAll] = useState(false)
+  const clean = items.map(tidy).filter(Boolean)
+  const shown = all ? clean : clean.slice(0, 6)
+  return (
+    <div className="job-col">
+      <h4>{title}</h4>
+      <ul className="job-dots">{shown.map((r) => <li key={r} dir="auto">{r}</li>)}</ul>
+      {clean.length > 6 && <button type="button" className="job-more" onClick={() => setAll(!all)}>{all ? 'Show less' : getLang() === 'ar' ? `عرض الكل (${clean.length})` : `Show all ${clean.length}`}</button>}
+    </div>
+  )
+}
+function JobCard({ job: j }: { job: { slug: string; title: string; department: string; location: string; type: string; summary: string; responsibilities: string[]; requirements: string[] } }) {
+  const apply = () => { window.dispatchEvent(new CustomEvent('apply-position', { detail: j.title })); document.getElementById('apply')?.scrollIntoView({ behavior: 'smooth' }) }
+  return (
+    <details className="job">
+      <summary className="job__head">
+        <span className="job__icon" aria-hidden><Icon name="briefcase" /></span>
+        <span className="job__title">
+          <strong dir="auto">{j.title}</strong>
+          <span className="job__chips">
+            {j.department && <span className="chip">{j.department}</span>}
+            {j.location && <span className="chip"><Icon name="map-pin" />{j.location}</span>}
+            {j.type && <span className="chip chip--soft">{j.type}</span>}
+          </span>
+        </span>
+        <span className="job__toggle" aria-hidden><span className="job__view">View role</span><span className="job__chev">+</span></span>
+      </summary>
+      <div className="job__body">
+        <p className="job__summary" dir="auto">{j.summary}</p>
+        <div className="job__cols">
+          <JobList title="What you’ll do" items={j.responsibilities} />
+          <JobList title="What you’ll bring" items={j.requirements} />
+        </div>
+        <div className="job__foot"><button type="button" className="btn btn--blue" onClick={apply}>Apply for this role <Arrow /></button><span className="muted">You can attach your CV as a PDF or Word file</span></div>
+      </div>
+    </details>
+  )
+}
+
 export function Careers() {
   const [q, setQ] = useState('')
   const { jobs, loading } = useJobs()
@@ -324,16 +365,10 @@ export function Careers() {
             <EmptyState icon="briefcase" title="No open positions right now"
               text="Approved vacancies will be listed here with full job details. You can still send us your CV below as an open application." />
           ) : (
-            <div style={{ display: 'grid', gap: 14 }}>{list.map((j) => (
-              <details key={j.slug} className="job-tab">
-                <summary className="job-tab__head"><span className="job-tab__title"><strong className="h3" dir="auto">{j.title}</strong><span className="job-tab__meta" dir="auto">{[j.department, j.location, j.type].filter(Boolean).join(' · ')}</span></span><span className="job-tab__chev" aria-hidden>+</span></summary>
-                <div className="job-tab__body">
-                  <p dir="auto">{j.summary}</p>
-                  <div className="grid grid-2"><div><h4>Responsibilities</h4><ul className="ticks">{j.responsibilities.map((r) => <li key={r} dir="auto">{r}</li>)}</ul></div><div><h4>Requirements</h4><ul className="ticks">{j.requirements.map((r) => <li key={r} dir="auto">{r}</li>)}</ul></div></div>
-                  <div><button type="button" className="btn btn--blue" onClick={() => { window.dispatchEvent(new CustomEvent('apply-position', { detail: j.title })); document.getElementById('apply')?.scrollIntoView({ behavior: 'smooth' }) }}>Apply for this role <Arrow /></button></div>
-                </div>
-              </details>
-            ))}</div>
+            <>
+              <p className="jobs-count">{getLang() === 'ar' ? `${list.length} وظيفة متاحة` : `${list.length} open position${list.length === 1 ? '' : 's'}`}</p>
+              <div className="jobs-list">{list.map((j) => <JobCard key={j.slug} job={j} />)}</div>
+            </>
           )}
           <div style={{ marginTop: 40 }}><JobAlerts /></div>
         </div>
