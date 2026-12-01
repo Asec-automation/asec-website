@@ -2056,3 +2056,15 @@ html[lang="ar"] .hero__title { line-height: 1.25; letter-spacing: 0; }
 .job__foot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .job__foot .muted { font-size: 13.5px; }
 @media (max-width: 760px) { .job__body { padding: 0 18px 20px; } .job__cols { grid-template-columns: 1fr; } .job__head { padding: 16px 18px; gap: 14px; } .job__icon { display: none; } .job__view { display: none; } }
+
+/* Change my password: show/hide + confirm */
+.ca-pwf { position: relative; display: block; }
+.ca-ws .ca-tabs .ca-mypw .ca-btn { width: auto; justify-content: center; padding: 0 14px; background: var(--blue,#1C75BC); color: #fff; border-radius: 8px; font-size: 13px; }
+.ca-ws .ca-tabs .ca-mypw .ca-btn:hover { background: #155f9a; color: #fff; }
+.ca-pwf input { width: 100%; padding-inline-end: 38px !important; }
+.ca-ws .ca-tabs .ca-pwf button, .ca-pwf button { position: absolute; padding: 0; margin: 0; justify-content: center; inset-inline-start: auto; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); width: 28px !important; height: 28px; display: grid; place-items: center; border: 0; background: none; color: #5b6478; cursor: pointer; border-radius: 6px; }
+.ca-ws .ca-tabs .ca-pwf button:hover, .ca-pwf button:hover { background: #EEF3FC; color: #1C75BC; }
+.ca-mypw small.ca-pw-ok { color: #18794e; font-weight: 600; }
+.ca-mypw small.ca-pw-warn { color: #9a5b00; }
+.ca-mypw small.ca-pw-done { display: block; background: #e6f6ec; color: #18794e; padding: 6px 8px; border-radius: 8px; font-weight: 600; }
+.ca-mypw small.ca-pw-err { display: block; background: #fdecec; color: #b42318; padding: 6px 8px; border-radius: 8px; }

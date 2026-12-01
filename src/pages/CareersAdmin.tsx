@@ -24,26 +24,43 @@ const ROLE_LABEL: Record<string, string> = { admin: 'Administrator', careers: 'R
 /** Signs out everywhere (careers and business). */
 const signOutAll = () => { setToken(''); setBiz(''); setMe(null) }
 /** Personal accounts can change their own password. */
+function PwField({ value, onChange, placeholder, auto }: { value: string; onChange: (v: string) => void; placeholder: string; auto: string }) {
+  const [show, setShow] = useState(false)
+  return (
+    <span className="ca-pwf">
+      <input type={show ? 'text' : 'password'} placeholder={placeholder} autoComplete={auto} value={value} onChange={(e) => onChange(e.target.value)} />
+      <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} title={show ? 'Hide password' : 'Show password'}>{show ? <LuEyeOff /> : <LuEye />}</button>
+    </span>
+  )
+}
 function MyPassword({ me, token }: { me: Me; token: string }) {
-  const [cur, setCur] = useState(''); const [pw, setPw] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  const [cur, setCur] = useState(''); const [pw, setPw] = useState(''); const [pw2, setPw2] = useState('')
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null); const [busy, setBusy] = useState(false)
   if (!me.username || ['hr', 'business', 'admin', 'demo'].includes(me.username)) return null
   const save = async (e: React.FormEvent) => {
-    e.preventDefault(); setMsg('')
-    if (pw.length < 10) { setMsg('Use at least 10 characters.'); return }
+    e.preventDefault(); setMsg(null)
+    if (!cur) { setMsg({ ok: false, text: 'Enter your current password.' }); return }
+    if (pw.length < 10) { setMsg({ ok: false, text: 'The new password needs at least 10 characters.' }); return }
+    if (pw !== pw2) { setMsg({ ok: false, text: 'The two new passwords do not match.' }); return }
     setBusy(true)
     try {
       const r = await fetch(`${STAFF_API}?action=password`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ current: cur, password: pw }) })
       const d = await r.json().catch(() => ({}))
-      setMsg(r.ok ? 'Password changed.' : d.error || 'Could not change the password.'); if (r.ok) { setCur(''); setPw('') }
-    } catch { setMsg('Could not reach the server.') } finally { setBusy(false) }
+      if (r.ok) { setCur(''); setPw(''); setPw2(''); setMsg({ ok: true, text: 'Password changed. Use the new one next time you sign in.' }) }
+      else setMsg({ ok: false, text: d.error || 'Could not change the password.' })
+    } catch { setMsg({ ok: false, text: 'Could not reach the server.' }) } finally { setBusy(false) }
   }
+  const len = pw.length
   return (
     <details className="ca-mypw"><summary>Change my password</summary>
       <form onSubmit={save}>
-        <input type="password" placeholder="Current password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
-        <input type="password" placeholder="New password (10+ characters)" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
-        <button className="ca-btn" type="submit" disabled={busy}>Save</button>
-        {msg && <small role="status">{msg}</small>}
+        <PwField value={cur} onChange={setCur} placeholder="Current password" auto="current-password" />
+        <PwField value={pw} onChange={setPw} placeholder="New password (10+ characters)" auto="new-password" />
+        {len > 0 && <small className={len >= 10 ? 'ca-pw-ok' : 'ca-pw-warn'}>{len >= 10 ? '✓ Long enough' : `${10 - len} more character${10 - len === 1 ? '' : 's'} needed`}</small>}
+        <PwField value={pw2} onChange={setPw2} placeholder="Confirm new password" auto="new-password" />
+        {pw2.length > 0 && <small className={pw === pw2 ? 'ca-pw-ok' : 'ca-pw-warn'}>{pw === pw2 ? '✓ Passwords match' : 'Passwords do not match yet'}</small>}
+        <button className="ca-btn" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
+        {msg && <small role="status" className={msg.ok ? 'ca-pw-done' : 'ca-pw-err'}>{msg.text}</small>}
       </form>
     </details>
   )
