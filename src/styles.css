@@ -2069,3 +2069,13 @@ html[lang="ar"] .hero__title { line-height: 1.25; letter-spacing: 0; }
 .ca-mypw small.ca-pw-done { display: block; background: #e6f6ec; color: #18794e; padding: 6px 8px; border-radius: 8px; font-weight: 600; }
 .ca-mypw small.ca-pw-err { display: block; background: #fdecec; color: #b42318; padding: 6px 8px; border-radius: 8px; }
 .dropzone--sm { padding: 14px; font-size: 13.5px; }
+/* Job ownership */
+.ca-owner { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 12.5px; color: #6b7a99; }
+.ca-owner b { color: #1C5E96; font-weight: 600; }
+.ca-owner svg { width: 12px; height: 12px; }
+.ca-job.is-locked { background: #fafbfd; }
+.ca-job.is-locked .ca-job__title strong { color: #46506a; }
+fieldset.ca-job__form { border: 0; margin: 0; min-width: 0; }
+fieldset.ca-job__form:disabled input, fieldset.ca-job__form:disabled textarea, fieldset.ca-job__form:disabled select { background: #f3f5f9; color: #5b6478; cursor: not-allowed; }
+.ca-lock { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff4e0; color: #7a4a00; font-size: 13.5px; }
+.ca-job__tools button:disabled { opacity: .35; cursor: not-allowed; }

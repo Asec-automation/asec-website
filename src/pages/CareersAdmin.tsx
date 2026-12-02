@@ -213,6 +213,10 @@ function Editor({ token, demo, onSignOut }: { token: string; demo: boolean; onSi
   const [saving, setSaving] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const me = getMe()
+  const isAdmin = me.roles.includes('admin')
+  /** A job belongs to whoever posted it; only they or an administrator can change it. Older jobs have no owner and stay open to everyone. */
+  const canEdit = (j: EditableJob) => demo || isAdmin || !j.owner || j.owner === (me.username || 'hr')
 
   useEffect(() => {
     if (demo) { setJobs([{ ...blank(), slug: 'demo-1', title: 'Senior PLC Engineer', department: 'Automation', location: 'Cairo, Egypt', summary: 'Lead PLC and SCADA projects for cement plants.', responsibilities: ['Design PLC logic', 'Commission control systems'], requirements: ['5+ years PLC experience', 'Siemens TIA Portal'] }]); return }
@@ -239,6 +243,7 @@ function Editor({ token, demo, onSignOut }: { token: string; demo: boolean; onSi
   const add = () => { const j = blank(); update([j, ...jobs]); setOpen(j.slug) }
   /** Deleting saves straight away, so a deleted job can't come back by forgetting to press Save. */
   const remove = (i: number) => {
+    if (!canEdit(jobs[i])) { setMsg({ kind: 'err', text: `Only ${jobs[i].ownerName || 'the person who posted it'} or an administrator can delete this job.` }); return }
     if (!window.confirm(`Delete “${jobs[i].title || 'this job'}”? It will be removed from the Careers page straight away.`)) return
     const rest = jobs.filter((_, k) => k !== i)
     if (rest.some((j) => !j.title.trim())) { update(rest); setMsg({ kind: 'err', text: 'Deleted here — give every remaining job a title, then press Save and publish.' }); return }
@@ -257,7 +262,8 @@ function Editor({ token, demo, onSignOut }: { token: string; demo: boolean; onSi
       const d = await r.json().catch(() => ({}))
       if (r.status === 401) { setMsg({ kind: 'err', text: 'Your session expired. Copy any unsaved text, then sign in again.' }); return }
       if (!r.ok) throw new Error(d.error || 'Saving failed.')
-      setJobs(d.jobs); setDirty(false); setMsg({ kind: 'ok', text: okText })
+      setJobs(d.jobs); setDirty(false)
+      setMsg(d.blocked ? { kind: 'err', text: `Saved, but ${d.blocked} change(s) to jobs posted by someone else were not applied.` } : { kind: 'ok', text: okText })
       try { localStorage.setItem(LAST_KEY, JSON.stringify({ savedAt: Number(d.savedAt) || Date.now(), jobs: d.jobs })) } catch {}
     } catch (x) { setMsg({ kind: 'err', text: (x as Error).message }) } finally { setSaving(false) }
   }
@@ -301,22 +307,25 @@ function Editor({ token, demo, onSignOut }: { token: string; demo: boolean; onSi
         <ol className="ca-list">
           {jobs.map((j, i) => {
             const isOpen = open === j.slug
+            const own = canEdit(j)
             return (
-              <li key={j.slug} className={`ca-job ${j.show === false ? 'is-hidden' : ''}`}>
+              <li key={j.slug} className={`ca-job ${j.show === false ? 'is-hidden' : ''} ${own ? '' : 'is-locked'}`}>
                 <div className="ca-job__row">
                   <button type="button" className="ca-job__title" onClick={() => setOpen(isOpen ? null : j.slug)} aria-expanded={isOpen}>
                     <strong>{j.title || 'Untitled job'}</strong>
                     <span>{[j.department, j.location, j.type].filter(Boolean).join(' · ') || 'Click to edit'}</span>
+                    <span className="ca-owner">{j.ownerName ? <>Posted by <b>{j.owner === me.username ? 'you' : j.ownerName}</b></> : 'Posted before personal accounts'}{!own && <> · <LuLock aria-hidden /> view only</>}</span>
                   </button>
-                  <label className="ca-switch"><input type="checkbox" checked={j.show !== false} onChange={(e) => patch(i, { show: e.target.checked })} /><span>{j.show !== false ? 'Shown' : 'Hidden'}</span></label>
+                  <label className="ca-switch"><input type="checkbox" disabled={!own} checked={j.show !== false} onChange={(e) => patch(i, { show: e.target.checked })} /><span>{j.show !== false ? 'Shown' : 'Hidden'}</span></label>
                   <div className="ca-job__tools">
                     <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up"><LuArrowUp /></button>
                     <button type="button" onClick={() => move(i, 1)} disabled={i === jobs.length - 1} aria-label="Move down"><LuArrowDown /></button>
-                    <button type="button" onClick={() => remove(i)} aria-label="Delete job" className="is-danger"><LuTrash2 /></button>
+                    <button type="button" onClick={() => remove(i)} aria-label="Delete job" className="is-danger" disabled={!own} title={own ? 'Delete job' : `Only ${j.ownerName || 'the owner'} or an administrator can delete this job`}><LuTrash2 /></button>
                   </div>
                 </div>
                 {isOpen && (
-                  <div className="ca-job__form">
+                  <fieldset className="ca-job__form" disabled={!own}>
+                    {!own && <p className="ca-lock"><LuLock aria-hidden /><span>This job was posted by <b>{j.ownerName}</b>. Only they or an administrator can change it.</span></p>}
                     <label className="ca-f ca-f--wide">Job title *<input value={j.title} maxLength={120} onChange={(e) => patch(i, { title: e.target.value })} /></label>
                     <label className="ca-f">Department<input value={j.department} maxLength={80} onChange={(e) => patch(i, { department: e.target.value })} /></label>
                     <label className="ca-f">Location<input value={j.location} maxLength={80} placeholder="Cairo, Egypt" onChange={(e) => patch(i, { location: e.target.value })} /></label>
@@ -324,7 +333,7 @@ function Editor({ token, demo, onSignOut }: { token: string; demo: boolean; onSi
                     <label className="ca-f ca-f--wide">Short description<textarea rows={3} value={j.summary} maxLength={1200} onChange={(e) => patch(i, { summary: e.target.value })} /></label>
                     <label className="ca-f">Responsibilities <em>one per line</em><textarea rows={5} value={j.responsibilities.join('\n')} onChange={(e) => patch(i, { responsibilities: e.target.value.split('\n') })} onBlur={(e) => patch(i, { responsibilities: e.target.value.split('\n').map((x) => x.trim()).filter(Boolean) })} /></label>
                     <label className="ca-f">Requirements <em>one per line</em><textarea rows={5} value={j.requirements.join('\n')} onChange={(e) => patch(i, { requirements: e.target.value.split('\n') })} onBlur={(e) => patch(i, { requirements: e.target.value.split('\n').map((x) => x.trim()).filter(Boolean) })} /></label>
-                  </div>
+                  </fieldset>
                 )}
               </li>
             )

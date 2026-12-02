@@ -12,7 +12,7 @@ export const CAREERS_API = API_BASE + '/api/careers'
 export const INBOX_API = API_BASE + '/api/inbox'
 export const STAFF_API = API_BASE + '/api/staff'
 
-export interface EditableJob extends Job { show?: boolean }
+export interface EditableJob extends Job { show?: boolean; owner?: string; ownerName?: string }
 
 /** Job openings published by HR from the Careers admin page (/careers/admin). */
 export function useJobs() {

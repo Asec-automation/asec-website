@@ -150,10 +150,24 @@ export async function onRequest({ request, env }) {
       if (text.length > 300_000) return json(413, { error: 'Too much data.' })
       const body = JSON.parse(text || '{}')
       if (!Array.isArray(body.jobs)) return json(400, { error: 'Invalid data.' })
-      const jobs = body.jobs.slice(0, MAX_JOBS).map(cleanJob).filter((j) => j.title)
+      const s = await session(env, auth)
+      const isAdmin = s.roles.includes('admin')
+      const before = parseStore(await kv.get(KEY)).jobs
+      const old = new Map(before.map((j) => [j.slug, j]))
+      // Each job belongs to the person who posted it. Others can't change or delete it; administrators can.
+      const locked = (j) => !!(j && j.owner && j.owner !== s.user && !isAdmin)
+      let blocked = 0
+      const sent = body.jobs.slice(0, MAX_JOBS).map(cleanJob).filter((j) => j.title)
+      const jobs = sent.map((j) => {
+        const prev = old.get(j.slug)
+        if (locked(prev)) { const same = JSON.stringify({ ...prev, updated: 0, owner: 0, ownerName: 0 }) === JSON.stringify({ ...j, updated: 0, owner: 0, ownerName: 0 }); if (!same) blocked++; return prev }
+        return prev ? { ...j, owner: prev.owner || '', ownerName: prev.ownerName || '' } : { ...j, owner: s.user, ownerName: s.name }
+      })
+      const kept = new Set(jobs.map((j) => j.slug))
+      for (const p of before) if (!kept.has(p.slug) && locked(p)) { jobs.push(p); blocked++ }
       const savedAt = Date.now()
       await kv.put(KEY, JSON.stringify({ savedAt, jobs }))
-      return json(200, { ok: true, jobs, savedAt })
+      return json(200, { ok: true, jobs, savedAt, blocked })
     }
 
     return json(405, { error: 'Method not allowed.' })
