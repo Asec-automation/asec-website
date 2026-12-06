@@ -9,22 +9,17 @@
  *   GET    /api/inbox?id=ID        → one item with full text (login token)
  *   GET    /api/inbox?cv=ID        → a signed 10-minute link to the CV (login token)
  *   GET    /api/inbox?file=…&sig=… → the CV file itself (signed link)
- *   PATCH  /api/inbox?id=ID        → { read?, stage?, interview?, deleted?, sendTo?, note?, decision?, comment? } (login token)
+ *   PATCH  /api/inbox?id=ID        → { read?, stage?, interview?, deleted? } (login token)
  *                                    deleted: true moves it to the Deleted bin, false restores it
- *                                    stage: new | review | interview | accepted | rejected
+ *                                    stage: new | interview | accepted | rejected
  *                                    interview: { date: 'YYYY-MM-DD', time: 'HH:MM', interviewer }
- *                                    sendTo: a hiring manager's username (+ optional note) → stage "review"
- *                                    decision: interview | maybe | no (+ optional comment), by HR or that manager
- *
- *   Hiring managers (role "manager" only) see just the applications HR sent to them: they can read them,
- *   open the CV and record a decision. Nothing else in the inbox is visible to them.
  *   DELETE /api/inbox?id=ID        → delete item and CV permanently (login token)
  *
  * Optional email copy: once asecautomation.com uses Cloudflare Email Routing, add a "send_email"
  * binding named INBOX_EMAIL plus the variables INBOX_FROM (e.g. website@asecautomation.com),
  * INBOX_TO_CONTACT and INBOX_TO_CAREERS. Without them, items are only stored (nothing is lost).
  */
-import { session, can, hmac, secretOf, loadStaff } from './careers.js'
+import { session, can, hmac, secretOf } from './careers.js'
 
 const P_ITEM = 'asec:inbox:item:'
 const P_CV = 'asec:inbox:cv:'
@@ -43,10 +38,8 @@ const summary = (it) => ({
   stage: it.stage || undefined,
   deleted: it.deleted ? it.deletedAt || 1 : undefined,
   interview: it.interview ? { date: it.interview.date, time: it.interview.time, interviewer: clean(it.interview.interviewer, 60) } : undefined,
-  review: it.review ? { to: it.review.to, toName: clean(it.review.toName, 60), d: it.review.decision || undefined } : undefined,
 })
-const STAGES = ['new', 'review', 'interview', 'accepted', 'rejected']
-const DECISIONS = { interview: 'Interview', maybe: 'Maybe', no: 'Not suitable' }
+const STAGES = ['new', 'interview', 'accepted', 'rejected']
 
 async function rateLimited(kv, request) {
   const ip = request.headers.get('CF-Connecting-IP') || 'local'
@@ -151,11 +144,8 @@ export async function onRequest({ request, env, ctx }) {
 
     const auth = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
     const me = await session(env, auth)
-    if (!me || !(can(me, 'careers') || can(me, 'business') || can(me, 'manager'))) return json(401, { error: 'Please sign in again.' })
-    /** A hiring manager without recruitment access sees only the applications sent to them. */
-    const mgrOnly = !can(me, 'careers') && !can(me, 'business') && can(me, 'manager')
-    const mine = (review, deleted) => !!review && review.to === me.user && !deleted
-    const allowed = (kind, review, deleted) => (kind === 'contact' ? can(me, 'business') : can(me, 'careers') || (kind === 'application' && can(me, 'manager') && mine(review, deleted)))
+    if (!me || !(can(me, 'careers') || can(me, 'business'))) return json(401, { error: 'Please sign in again.' })
+    const allowed = (kind) => (kind === 'contact' ? can(me, 'business') : can(me, 'careers'))
     /** Activity history: who did what (the last 60 entries). */
     const log = (it, a) => { it.history = [...(it.history || []), { at: Date.now(), by: me.name, a }].slice(-60) }
     const id = clean(url.searchParams.get('id') || url.searchParams.get('cv'), 60)
@@ -164,7 +154,7 @@ export async function onRequest({ request, env, ctx }) {
       const v = await kv.get(P_ITEM + id)
       if (!v) return json(404, { error: 'Not found.' })
       current = JSON.parse(v)
-      if (!allowed(current.kind, current.review, current.deleted)) return json(404, { error: 'Not found.' })
+      if (!allowed(current.kind)) return json(404, { error: 'Not found.' })
     }
 
     if (request.method === 'GET' && url.searchParams.get('cv')) {
@@ -179,7 +169,7 @@ export async function onRequest({ request, env, ctx }) {
       const items = []; let cursor
       do {
         const page = await kv.list({ prefix: P_ITEM, cursor, limit: 1000 })
-        for (const k of page.keys) if (allowed(k.metadata?.kind, k.metadata?.review, k.metadata?.deleted)) items.push({ id: k.name.slice(P_ITEM.length), ...(k.metadata || {}) })
+        for (const k of page.keys) if (allowed(k.metadata?.kind)) items.push({ id: k.name.slice(P_ITEM.length), ...(k.metadata || {}) })
         cursor = page.list_complete ? undefined : page.cursor
       } while (cursor && items.length < 3000)
       items.sort((a, b) => (b.at || 0) - (a.at || 0))
@@ -187,27 +177,7 @@ export async function onRequest({ request, env, ctx }) {
     }
     if (request.method === 'PATCH' && id) {
       const it = current; const b = await request.json().catch(() => ({}))
-      const LABEL = { new: 'Inbox', review: 'Sent to manager', interview: 'Interviews', accepted: 'Accepted', rejected: 'Not accepted' }
-      if (mgrOnly && Object.keys(b).some((k) => k !== 'decision' && k !== 'comment')) return json(403, { error: 'You can only record your choice for this CV.' })
-      if ('sendTo' in b) {
-        if (!can(me, 'careers') || it.kind !== 'application') return json(403, { error: 'Only recruitment staff can send CVs to a manager.' })
-        const to = clean(b.sendTo, 30).toLowerCase()
-        const acc = (await loadStaff(kv)).find((x) => x.username === to && x.active !== false && (x.roles || []).includes('manager'))
-        if (!acc) return json(400, { error: 'Choose a hiring manager from the list.' })
-        it.review = { to: acc.username, toName: clean(acc.name || acc.username, 60), by: me.user, byName: me.name, note: clean(b.note, 1000), at: Date.now() }
-        it.stage = 'review'; it.stageAt = Date.now(); it.read = true
-        log(it, `sent the CV to ${it.review.toName} to choose${it.review.note ? `: “${it.review.note}”` : ''}`)
-      }
-      if ('decision' in b || 'comment' in b) {
-        if (!it.review) return json(400, { error: 'This CV has not been sent to a manager.' })
-        if (!can(me, 'careers') && it.review.to !== me.user) return json(403, { error: 'This CV was sent to someone else.' })
-        if ('decision' in b) {
-          if (b.decision !== null && !DECISIONS[b.decision]) return json(400, { error: 'Choose Interview, Maybe or Not suitable.' })
-          if (b.decision) { it.review.decision = b.decision; it.review.decidedAt = Date.now(); it.review.decidedBy = me.name } else { delete it.review.decision; delete it.review.decidedAt; delete it.review.decidedBy }
-        }
-        if ('comment' in b) it.review.comment = clean(b.comment, 1000)
-        log(it, `${it.review.decision ? `chose “${DECISIONS[it.review.decision]}”` : 'cleared the choice'}${it.review.comment ? `: “${it.review.comment}”` : ''}`)
-      }
+      const LABEL = { new: 'Inbox', interview: 'Interviews', accepted: 'Accepted', rejected: 'Not accepted' }
       if ('read' in b) { if (!b.read && it.read) log(it, 'marked as unread'); it.read = !!b.read }
       if ('deleted' in b) { if (b.deleted) { it.deleted = true; it.deletedAt = Date.now(); log(it, 'moved to Deleted') } else { delete it.deleted; delete it.deletedAt; log(it, 'restored from Deleted') } }
       if ('stage' in b) { if (!STAGES.includes(b.stage)) return json(400, { error: 'Unknown stage.' }); if (b.stage !== (it.stage || 'new')) log(it, `moved to ${LABEL[b.stage]}`); it.stage = b.stage; it.stageAt = Date.now() }
@@ -224,7 +194,6 @@ export async function onRequest({ request, env, ctx }) {
       return json(200, { ok: true })
     }
     if (request.method === 'DELETE' && id) {
-      if (mgrOnly) return json(403, { error: 'Only recruitment staff can delete applications.' })
       await kv.delete(P_ITEM + id); await kv.delete(P_CV + id)
       return json(200, { ok: true })
     }

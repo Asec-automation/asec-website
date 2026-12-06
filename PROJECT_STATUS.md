@@ -23,8 +23,7 @@ contact system on a Cloudflare Worker. It replaced the old WordPress site, which
 - `REVIEW_MODE = false` (all drafts approved)
 - HR guides in English and Arabic, a project report and a launch write-up
 
-- Hiring managers (Dec 2026): HR sends picked CVs to the person in charge, who chooses Interview, Maybe or
-  Not suitable; HR sees the choices in "Sent to manager"
+- Email CVs to the person in charge (Dec 2026): HR ticks CVs in the Inbox and gets a ready-to-send Outlook email with them attached
 
 ## Launch (18 Nov 2026)
 - DNS stays at Vodafone. Records: `@` A 185.199.108.153 and `www` CNAME asec-automation.github.io. Email records unchanged.

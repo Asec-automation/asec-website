@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { LuCalendarClock, LuMailX, LuFileCheck, LuMail, LuMapPin, LuPaperclip } from 'react-icons/lu'
 import { company } from '../content/company'
 
-export type Stage = 'new' | 'review' | 'interview' | 'accepted' | 'rejected'
+export type Stage = 'new' | 'interview' | 'accepted' | 'rejected'
 export interface Interview { date: string; time: string; interviewer: string }
 type Kind = 'interview' | 'regret' | 'offer'
 const HEAD = company.offices?.find((o) => o.label === 'Head office')
