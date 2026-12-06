@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { LuLock, LuLogOut, LuPlus, LuTrash2, LuEye, LuEyeOff, LuArrowUp, LuArrowDown, LuUpload, LuDownload, LuSave, LuCircleCheck, LuTriangleAlert, LuInbox, LuBriefcase, LuHandshake, LuCalendarDays, LuUserCheck, LuUserX, LuUsers, LuExternalLink } from 'react-icons/lu'
+import { LuLock, LuLogOut, LuPlus, LuTrash2, LuEye, LuEyeOff, LuArrowUp, LuArrowDown, LuUpload, LuDownload, LuSave, LuCircleCheck, LuTriangleAlert, LuInbox, LuBriefcase, LuHandshake, LuCalendarDays, LuUserCheck, LuUserX, LuUsers, LuExternalLink, LuSend, LuClipboardCheck, LuClipboardList } from 'react-icons/lu'
 import { AdminInbox } from './AdminInbox'
 import { StaffAccounts } from '../components/StaffAccounts'
 import { Link, useRouter } from '../lib/router'
@@ -20,7 +20,9 @@ const ME_KEY = 'asec-staff-me'
 const getMe = (): Me => { try { const v = JSON.parse(sessionStorage.getItem(ME_KEY) || 'null'); if (v && Array.isArray(v.roles)) return v } catch {} return { name: 'Staff', username: '', roles: [] } }
 const setMe = (m: Me | null) => { try { m ? sessionStorage.setItem(ME_KEY, JSON.stringify(m)) : sessionStorage.removeItem(ME_KEY) } catch {} }
 const canDo = (m: Me, area: string) => m.roles.includes('admin') || m.roles.includes(area)
-const ROLE_LABEL: Record<string, string> = { admin: 'Administrator', careers: 'Recruitment', business: 'Business inquiries' }
+const ROLE_LABEL: Record<string, string> = { admin: 'Administrator', careers: 'Recruitment', business: 'Business inquiries', manager: 'Hiring manager' }
+/** A hiring manager: opens only the CVs HR sends them (an explicit role; administrators are not managers by default). */
+const isManager = (m: Me) => m.roles.includes('manager')
 /** Signs out everywhere (careers and business). */
 const signOutAll = () => { setToken(''); setBiz(''); setMe(null) }
 /** Personal accounts can change their own password. */
@@ -87,10 +89,16 @@ export default function CareersAdmin() {
 }
 
 function Workspace({ token, demo, onSignOut }: { token: string; demo: boolean; onSignOut: () => void }) {
-  type Tab = 'jobs' | 'inbox' | 'interviews' | 'accepted' | 'rejected' | 'bin' | 'staff'
-  const [tab, setTab] = useState<Tab>(() => { try { const h = location.hash.slice(1) as Tab; return (['inbox', 'interviews', 'accepted', 'rejected', 'bin', 'staff'] as string[]).includes(h) ? h : 'jobs' } catch { return 'jobs' } })
-  const [me] = useState<Me>(() => (demo ? { name: 'Demo', username: 'demo', roles: ['admin'] } : getMe()))
+  const [me] = useState<Me>(() => (demo ? { name: 'Demo', username: 'demo', roles: ['admin', 'manager'] } : getMe()))
+  if (!canDo(me, 'careers') && isManager(me)) return <ManagerWorkspace me={me} token={token} demo={demo} onSignOut={onSignOut} />
+  return <HrWorkspace me={me} token={token} demo={demo} onSignOut={onSignOut} />
+}
+
+function HrWorkspace({ me, token, demo, onSignOut }: { me: Me; token: string; demo: boolean; onSignOut: () => void }) {
+  type Tab = 'jobs' | 'inbox' | 'sent' | 'interviews' | 'accepted' | 'rejected' | 'bin' | 'staff' | 'review' | 'reviewed'
+  const [tab, setTab] = useState<Tab>(() => { try { const h = location.hash.slice(1) as Tab; return (['inbox', 'sent', 'interviews', 'accepted', 'rejected', 'bin', 'staff', 'review', 'reviewed'] as string[]).includes(h) ? h : 'jobs' } catch { return 'jobs' } })
   const [unread, setUnread] = useState(0)
+  const [toReview, setToReview] = useState(0)
   const noop = () => {}
   const T = (k: Tab, icon: React.ReactNode, label: string, badge = 0) => (
     <button type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}>{icon} {label}{badge > 0 && <span className="ca-tabs__n">{badge}</span>}</button>
@@ -110,9 +118,15 @@ function Workspace({ token, demo, onSignOut }: { token: string; demo: boolean; o
         {T('jobs', <LuBriefcase aria-hidden />, 'Job openings')}
         <span className="ca-tabs__group">Applicants</span>
         {T('inbox', <LuInbox aria-hidden />, 'Inbox', unread)}
+        {T('sent', <LuSend aria-hidden />, 'Sent to manager')}
         {T('interviews', <LuCalendarDays aria-hidden />, 'Interviews')}
         {T('accepted', <LuUserCheck aria-hidden />, 'Accepted')}
         {T('rejected', <LuUserX aria-hidden />, 'Not accepted')}
+        {isManager(me) && <>
+          <span className="ca-tabs__group">My reviews</span>
+          {T('review', <LuClipboardList aria-hidden />, 'For your review', toReview)}
+          {T('reviewed', <LuClipboardCheck aria-hidden />, 'Reviewed')}
+        </>}
         {(canDo(me, 'business') || canDo(me, 'admin')) && <span className="ca-tabs__group">{canDo(me, 'admin') ? 'Team' : 'Other'}</span>}
         {canDo(me, 'admin') && T('staff', <LuUsers aria-hidden />, 'Staff accounts')}
         {canDo(me, 'business') && <Link to="/business/admin" className="ca-tabs__link"><LuHandshake aria-hidden /> Business inquiries <LuExternalLink aria-hidden /></Link>}
@@ -128,9 +142,23 @@ function Workspace({ token, demo, onSignOut }: { token: string; demo: boolean; o
       </div>}
       <div hidden={tab !== 'jobs'}><Editor token={token} demo={demo} onSignOut={onSignOut} /></div>
       <div hidden={tab !== 'inbox'}>
-        <Head title="Inbox" text="New job applications with CVs and job-alert sign-ups. Reply with a template or move an application to the next step." />
-        <AdminInbox {...common} onCount={setUnread} kinds={['application', 'alert']} stages={['new']} active={tab === 'inbox'} />
+        <Head title="Inbox" text="New job applications with CVs and job-alert sign-ups. Tick the CVs you like to send them to the manager who decides, reply with a template, or move an application to the next step." />
+        <AdminInbox {...common} onCount={setUnread} kinds={['application', 'alert']} stages={['new']} active={tab === 'inbox'} pick />
       </div>
+      <div hidden={tab !== 'sent'}>
+        <Head title="Sent to manager" text="CVs you sent to a hiring manager, with their choice: Interview, Maybe or Not suitable. Then book the interview or send the reply from here." />
+        <AdminInbox {...common} onCount={noop} kinds={['application']} stages={['review']} active={tab === 'sent'} />
+      </div>
+      {isManager(me) && <>
+        <div hidden={tab !== 'review'}>
+          <Head title="For your review" text="CVs HR picked for you. Open each CV and choose: Interview, Maybe or Not suitable. HR sees your choice straight away." />
+          <AdminInbox {...common} onCount={setToReview} kinds={['application']} active={tab === 'review'} reviewer="todo" me={me.username} />
+        </div>
+        <div hidden={tab !== 'reviewed'}>
+          <Head title="Reviewed" text="CVs you have already chosen for. You can still change your choice." />
+          <AdminInbox {...common} onCount={noop} kinds={['application']} active={tab === 'reviewed'} reviewer="done" me={me.username} />
+        </div>
+      </>}
       <div hidden={tab !== 'interviews'}>
         <Head title="Interviews" text="Scheduled interviews. Click a day in the calendar to see who is coming." />
         <AdminInbox {...common} onCount={noop} kinds={['application']} stages={['interview']} active={tab === 'interviews'} calendar />
@@ -153,6 +181,44 @@ function Workspace({ token, demo, onSignOut }: { token: string; demo: boolean; o
   )
 }
 
+/** What a hiring manager sees: only the CVs HR sent them. */
+function ManagerWorkspace({ me, token, demo, onSignOut }: { me: Me; token: string; demo: boolean; onSignOut: () => void }) {
+  type Tab = 'review' | 'reviewed'
+  const [tab, setTab] = useState<Tab>(() => { try { return location.hash === '#reviewed' ? 'reviewed' : 'review' } catch { return 'review' } })
+  const [count, setCount] = useState(0)
+  const noop = () => {}
+  const T = (k: Tab, icon: React.ReactNode, label: string, badge = 0) => (
+    <button type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}>{icon} {label}{badge > 0 && <span className="ca-tabs__n">{badge}</span>}</button>
+  )
+  const Head = ({ title, text }: { title: string; text: string }) => (
+    <div className="ca-ed__head" style={{ marginBottom: 18 }}><div><h1>{title}{demo && <span className="ca-tag">Demo</span>}</h1><p>{text}</p></div></div>
+  )
+  const common = { token, demo, onSignOut, kinds: ['application'] as ['application'] }
+  return (
+    <div className="ca-ws">
+      <nav className="ca-tabs" role="tablist" aria-label="Your reviews" aria-orientation="vertical">
+        <Who me={me} />
+        <span className="ca-tabs__group">CVs from HR</span>
+        {T('review', <LuClipboardList aria-hidden />, 'For your review', count)}
+        {T('reviewed', <LuClipboardCheck aria-hidden />, 'Reviewed')}
+        <span className="ca-tabs__sep" aria-hidden />
+        <MyPassword me={me} token={token} />
+        <button type="button" className="ca-tabs__out" onClick={onSignOut}><LuLogOut aria-hidden /> Sign out</button>
+      </nav>
+      <div className="ca-ws__main">
+        <div hidden={tab !== 'review'}>
+          <Head title="For your review" text="CVs HR picked for you. Open each CV and choose: Interview, Maybe or Not suitable. HR sees your choice straight away." />
+          <AdminInbox {...common} onCount={setCount} active={tab === 'review'} reviewer="todo" me={me.username} />
+        </div>
+        <div hidden={tab !== 'reviewed'}>
+          <Head title="Reviewed" text="CVs you have already chosen for. You can still change your choice." />
+          <AdminInbox {...common} onCount={noop} active={tab === 'reviewed'} reviewer="done" me={me.username} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** One staff sign-in for the whole website: username "hr" opens the careers admin, "business" opens business inquiries. */
 export function StaffLogin({ page, onToken, onDemo }: { page?: 'careers' | 'business'; onToken?: (t: string) => void; onDemo?: () => void }) {
   const { navigate } = useRouter()
@@ -171,10 +237,11 @@ export function StaffLogin({ page, onToken, onDemo }: { page?: 'careers' | 'busi
       const roles: string[] = Array.isArray(d.roles) ? d.roles : [d.role === 'business' ? 'business' : 'careers']
       const me: Me = { name: d.name || user.trim(), username: d.username || user.trim().toLowerCase(), roles }
       signOutAll(); setMe(me)
-      if (canDo(me, 'careers')) setToken(d.token)
+      const careersAdmin = canDo(me, 'careers') || isManager(me)
+      if (careersAdmin) setToken(d.token)
       if (canDo(me, 'business')) setBiz(d.token)
-      const dest: 'careers' | 'business' = canDo(me, 'careers') ? 'careers' : 'business'
-      if (page && canDo(me, page) && onToken) onToken(d.token)
+      const dest: 'careers' | 'business' = careersAdmin ? 'careers' : 'business'
+      if (page && (page === 'careers' ? careersAdmin : canDo(me, page)) && onToken) onToken(d.token)
       else navigate(dest === 'business' ? '/business/admin' : '/careers/admin')
     } catch (x) { setErr((x as Error).message === 'Failed to fetch' ? 'Couldn’t reach the server. Check your connection and try again.' : (x as Error).message) }
     finally { setBusy(false) }
