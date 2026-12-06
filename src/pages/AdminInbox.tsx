@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { LuDownload, LuTrash2, LuUndo2, LuMail, LuMailOpen, LuRefreshCw, LuFileText, LuBriefcase, LuMessageSquare, LuBell, LuSearch, LuX, LuSend } from 'react-icons/lu'
 import { INBOX_API, API_BASE } from '../content/live-jobs'
+import { company } from '../content/company'
 import { ReplyTemplates, fmtDate, fmtTime, type Stage, type Interview } from '../components/ReplyTemplates'
 import { InterviewCalendar } from '../components/InterviewCalendar'
 
@@ -29,9 +30,11 @@ const hdr = (t: string) => (/^[\x20-\x7e]*$/.test(t) ? t : `=?UTF-8?B?${b64(utf8
  * A ready-to-send email (.eml). "X-Unsent: 1" makes Outlook open it as a new message (not a received one),
  * with the recipient, subject, text and CVs filled in, so HR only checks it and presses Send.
  */
+/** CVs go out from the careers mailbox. */
+const FROM = company.contact.hrEmail || 'careers@asecautomation.com'
 function makeEml(to: string, subject: string, text: string, files: { name: string; type: string; data: Uint8Array }[]) {
   const B = `asec-${Date.now().toString(36)}`
-  const out = [`To: ${to}`, `Subject: ${hdr(subject)}`, 'X-Unsent: 1', 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B}"`, '',
+  const out = [`From: ${FROM}`, `To: ${to}`, `Subject: ${hdr(subject)}`, 'X-Unsent: 1', 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B}"`, '',
     `--${B}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(utf8(text))]
   for (const f of files) {
     const name = hdr(f.name.replace(/["\\\r\n]/g, ''))
@@ -61,9 +64,15 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
   const auth = { Authorization: `Bearer ${token}` }
   const [picked, setPicked] = useState<string[]>([])
   const [to, setTo] = useState(() => savedEmails()[0] || '')
-  const [note, setNote] = useState('')
+  const [composing, setComposing] = useState(false)
+  const [subject, setSubject] = useState('')
+  const [body, setBody] = useState('')
+  const [preparing, setPreparing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [flash, setFlash] = useState('')
+  useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(''), 9000); return () => clearTimeout(t) }, [flash])
+  /** While the email bar is open, hide the WhatsApp bubble so it doesn't cover it. */
+  useEffect(() => { const on = pick && picked.length > 0; document.body.classList.toggle('has-ib-bar', on); if (!on) setComposing(false); return () => document.body.classList.remove('has-ib-bar') }, [pick, picked.length])
 
   const load = () => {
     if (demo) {
@@ -131,27 +140,32 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
     return { name: it.cv?.name || 'CV.pdf', type: f.headers.get('Content-Type') || 'application/octet-stream', blob: await f.blob() }
   }
   const pickedItems = () => items.filter((i) => picked.includes(i.id))
-  const emailText = (list: Full[], attached: boolean) => {
+  const emailText = (list: Full[]) => {
     const roles = [...new Set(list.map((f) => f.position || f.title).filter(Boolean))]
     const lines = list.map((f, k) => [`${k + 1}. ${f.name || f.email}${f.position || f.title ? ` — ${f.position || f.title}` : ''}`, `   Email: ${f.email}`, f.phone ? `   Phone: ${f.phone}` : '', `   Applied: ${when(f.at)}`, f.cv ? `   CV: ${f.cv.name}` : '   CV: none'].filter(Boolean).join('\n'))
     return { subject: `CVs for your review${roles.length === 1 ? ` — ${roles[0]}` : ''} (${list.length})`,
-      text: `Hello,\n\nPlease review ${list.length === 1 ? 'this candidate' : `these ${list.length} candidates`}${roles.length === 1 ? ` for the ${roles[0]} position` : ''} and let us know who you would like to interview.\n${note.trim() ? `\n${note.trim()}\n` : ''}\n${lines.join('\n\n')}\n\n${attached ? 'The CVs are attached.' : 'I will attach the CVs to this email.'}\n\nBest regards,` }
+      text: `Hello,\n\nPlease review ${list.length === 1 ? 'this candidate' : `these ${list.length} candidates`}${roles.length === 1 ? ` for the ${roles[0]} position` : ''} and let us know who you would like to interview.\n\n${lines.join('\n\n')}\n\nThe CVs are attached.\n\nBest regards,\nHR Team` }
   }
   /**
    * attach: build a ready-to-send Outlook email with the CVs attached.
    * Otherwise: download the CVs and open an email (for Outlook on the web), so HR attaches them by hand.
    */
+  /** Open the email form, filled in with the selected candidates (HR can change everything). */
+  const compose = async () => {
+    setErr(''); setFlash(''); setComposing(true); setPreparing(true)
+    try { const t = emailText(await Promise.all(pickedItems().map(details))); setSubject(t.subject); setBody(t.text) }
+    catch (x) { setErr((x as Error).message) } finally { setPreparing(false) }
+  }
   const emailPicked = async (attach: boolean) => {
-    const addr = to.trim()
+    const addr = to.trim(); const text = body.trim()
     setErr(''); setFlash('')
-    if (!emailOk(addr)) { setErr('Enter the email address of the person in charge.'); return }
+    if (!emailOk(addr)) { setErr('Enter the email address of the person you are sending to.'); return }
+    if (!text) { setErr('Write your message.'); return }
     const list = pickedItems(); if (!list.length) return
     setBusy(true)
     try {
-      const recs = await Promise.all(list.map(details))
       const withCv = list.filter((i) => i.cv)
       const files = demo ? [] : await Promise.all(withCv.map(cvFile))
-      const { subject, text } = emailText(recs, attach)
       if (attach) {
         const data = await Promise.all(files.map(async (f) => ({ name: f.name, type: f.type, data: new Uint8Array(await f.blob.arrayBuffer()) })))
         saveFile(makeEml(addr, subject, text, data), `${subject.replace(/[^\w\s()-]/g, '').trim() || 'CVs for review'}.eml`)
@@ -163,10 +177,10 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
       }
       rememberEmail(addr)
       list.filter((i) => !i.read).forEach((i) => setRead(i.id, true))
-      setPicked([]); setNote('')
+      setPicked([]); setComposing(false)
       setFlash(attach
-        ? `Email ready${demo ? ' (demo: no CVs attached)' : ` with ${files.length} ${files.length === 1 ? 'CV' : 'CVs'} attached`}. Open the downloaded file — it opens in Outlook as a new message to ${addr}. Check it and press Send.`
-        : `${demo ? 'Demo: no CVs downloaded. ' : `${files.length} ${files.length === 1 ? 'CV was' : 'CVs were'} downloaded. `}Attach ${files.length === 1 ? 'it' : 'them'} to the email that opened, then press Send.`)
+        ? `Your email to ${addr} is ready${demo ? ' (demo: no CVs attached)' : ''}. Open the downloaded file: Outlook shows it from ${FROM} with the CVs attached. Press Send.`
+        : `${demo ? 'Demo: no CVs downloaded. ' : ''}In the email that opened, choose ${FROM} as the sender, attach the downloaded ${files.length === 1 ? 'CV' : 'CVs'} and press Send.`)
     } catch (x) { setErr((x as Error).message || 'Something went wrong. Please try again.') } finally { setBusy(false) }
   }
   const pickPosition = (t: string) => { setPosition((p) => (p === t ? '' : t)); setFilter('application') }
@@ -241,21 +255,41 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
       {calendar && <InterviewCalendar items={calItems} day={day} onDay={setDay} />}
       {day && <p className="ib__result">Interviews on {fmtDate(day)} · <button type="button" className="ib__link" onClick={() => setDay('')}>show all</button></p>}
       {(q || position) && !loading && <p className="ib__result">{shown.length} {shown.length === 1 ? 'result' : 'results'}{position ? ` for “${position}”` : ''}{q ? ` matching “${q}”` : ''}</p>}
-      {err && <p className="ca-msg ca-msg--err">{err}</p>}
-      {flash && <p className="ca-msg ca-msg--ok" role="status">{flash}</p>}
-      {pick && picked.length > 0 && (
-        <div className="ib__send" role="region" aria-label="Email the selected CVs">
-          <p><b>{picked.length} selected</b> · email {picked.length === 1 ? 'this CV' : 'these CVs'} to the person in charge to choose <button type="button" className="ib__link" onClick={() => setPicked([])}>clear</button></p>
-          <div className="ib__send-row">
-            <label>Email of the person in charge<input type="email" list="ib-mgr-emails" value={to} onChange={(e) => setTo(e.target.value)} placeholder="name@asecautomation.com" autoComplete="off" spellCheck={false} />
+      {err && !composing && <p className="ca-msg ca-msg--err">{err}</p>}
+      {flash && <p className="ca-msg ca-msg--ok ib__flash" role="status">{flash}</p>}
+      {pick && picked.length > 0 && !composing && (
+        <div className="ib-bar" role="region" aria-label="Selected CVs">
+          <div className="ib-bar__in">
+            <span className="ib-bar__count"><span><b>{picked.length}</b> {picked.length === 1 ? 'CV' : 'CVs'} selected</span>
+              <button type="button" className="ib-bar__x" onClick={() => setPicked([])} aria-label="Clear selection" title="Clear selection"><LuX aria-hidden /></button></span>
+            <button type="button" className="ib-bar__go" onClick={compose}><LuMail aria-hidden /> Write email</button>
+          </div>
+        </div>
+      )}
+      {pick && composing && (
+        <div className="ib-mail__back" onClick={(e) => { if (e.target === e.currentTarget && !busy) setComposing(false) }}>
+          <form className="ib-mail" role="dialog" aria-modal="true" aria-labelledby="ib-mail-h" noValidate
+            onSubmit={(e) => { e.preventDefault(); emailPicked(true) }} onKeyDown={(e) => { if (e.key === 'Escape' && !busy) setComposing(false) }}>
+            <div className="ib-mail__head"><h2 id="ib-mail-h">New email</h2>
+              <button type="button" className="ib-bar__x" onClick={() => setComposing(false)} aria-label="Close" disabled={busy}><LuX aria-hidden /></button></div>
+            <div className="ib-mail__row"><span className="ib-mail__k">From</span><span className="ib-mail__from">{FROM}</span></div>
+            <label className="ib-mail__row"><span className="ib-mail__k">To</span>
+              <input type="email" list="ib-mgr-emails" value={to} onChange={(e) => { setTo(e.target.value); setErr('') }} placeholder="name@asecautomation.com" autoComplete="off" spellCheck={false} autoFocus aria-invalid={(!!err && !emailOk(to.trim())) || undefined} />
               <datalist id="ib-mgr-emails">{savedEmails().map((e) => <option key={e} value={e} />)}</datalist></label>
-            <label className="ib__send-note">Note (optional)<textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Strong Siemens experience. Please choose who we should interview." /></label>
-          </div>
-          <div className="ib__send-btns">
-            <button type="button" className="btn btn--blue" disabled={busy} onClick={() => emailPicked(true)}><LuSend aria-hidden /> {busy ? 'Preparing…' : `Create email with ${picked.length === 1 ? 'the CV' : `${picked.length} CVs`} attached`}</button>
-            <button type="button" className="ca-btn" disabled={busy} onClick={() => emailPicked(false)}><LuDownload aria-hidden /> Outlook on the web: download CVs and open email</button>
-          </div>
-          <small className="muted">The first button downloads an email file. Open it and Outlook shows a new message to this person with the CVs attached: check it and press Send.</small>
+            <label className="ib-mail__row"><span className="ib-mail__k">Subject</span>
+              <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} /></label>
+            <label className="sr-only" htmlFor="ib-mail-body">Message</label>
+            <textarea id="ib-mail-body" className="ib-mail__body" value={preparing ? 'Preparing…' : body} disabled={preparing} onChange={(e) => { setBody(e.target.value); setErr('') }} rows={12} />
+            <div className="ib-mail__files" aria-label="Attachments">
+              {pickedItems().map((i) => <span key={i.id} className="ib-mail__file"><LuFileText aria-hidden /> {i.cv ? i.cv.name : `${i.name || i.email} (no CV)`}</span>)}
+            </div>
+            {err && <p className="ib-bar__err" role="alert">{err}</p>}
+            <div className="ib-mail__foot">
+              <button type="button" className="ib-mail__web" onClick={() => emailPicked(false)} disabled={busy || preparing}>Using Outlook on the web?</button>
+              <button type="button" className="ca-btn" onClick={() => setComposing(false)} disabled={busy}>Cancel</button>
+              <button type="submit" className="ib-bar__go" disabled={busy || preparing}><LuSend aria-hidden /> {busy ? 'Preparing…' : 'Send'}</button>
+            </div>
+          </form>
         </div>
       )}
       {loading ? <p className="muted">Loading inbox…</p> : shown.length === 0 ? (

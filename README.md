@@ -61,10 +61,11 @@ strings are translated. Untranslated ones are mostly brand and product names.
 | Settings | `wrangler.jsonc` (Worker name `asec-website`, KV namespace `CAREERS_KV`) |
 | Address | `https://asec-website.sara-sabry.workers.dev` (`apiBase` in `company.ts`) |
 
-- **Email CVs to the person in charge**: in the Inbox, HR ticks CVs, enters the person's email and presses
-  **Create email with CVs attached**. This downloads an email file that opens in Outlook as a new message,
-  with the CVs attached, ready to send. For Outlook on the web, the second button downloads the CVs and opens
-  a pre-filled email to attach them to.
+- **Email CVs to the person in charge**: in the Inbox, HR ticks CVs and presses **Write email**. A form opens
+  with From careers@asecautomation.com, To (the person, remembered for next time), Subject and the message,
+  all editable, with the CVs listed as attachments. **Send** downloads an email file that Outlook opens as a
+  new message from careers@ with the CVs attached: press Send there. (Sending straight from the website would
+  need a Worker change and permission to send from the careers@ mailbox.)
 - It only accepts calls from `https://www.asecautomation.com`, `https://asecautomation.com` and
   `https://asec-automation.github.io`.
 - The admin password and token key are **Cloudflare secrets** (`CAREERS_ADMIN_PASSWORD`, `CAREERS_TOKEN_SECRET`).

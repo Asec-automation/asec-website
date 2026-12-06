@@ -2081,17 +2081,64 @@ fieldset.ca-job__form:disabled input, fieldset.ca-job__form:disabled textarea, f
 .ca-job__tools button:disabled { opacity: .35; cursor: not-allowed; }
 
 /* ---- Tick CVs and email them to the person in charge ---- */
+.ib__item { transition: border-color .2s, background-color .2s, box-shadow .2s; }
 .ib__item.has-pick { display: grid; grid-template-columns: auto 1fr; }
 .ib__item.has-pick > .ib__body { grid-column: 1 / -1; }
-.ib__item.is-picked { border-color: #9cc7ee; background: #f7fbff; }
-.ib__pick { display: flex; align-items: center; justify-content: center; padding-inline-start: 16px; cursor: pointer; }
-.ib__pick input { width: 20px; height: 20px; accent-color: #1C75BC; cursor: pointer; }
-.ib__send { margin: 0 0 14px; padding: 16px; border: 1px solid #9cc7ee; background: #f2f8ff; border-radius: 14px; display: grid; gap: 12px; }
-.ib__send p { margin: 0; }
-.ib__send-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-.ib__send-row label { display: grid; gap: 4px; font-size: 13px; color: #5b6478; flex: 1 1 220px; }
-.ib__send-row .ib__send-note { flex: 2 1 300px; }
-.ib__send-row input, .ib__send-row textarea { font: inherit; font-size: 14px; color: var(--ink); border: 1px solid #d3dbe7; border-radius: 8px; padding: 8px 10px; background: #fff; }
-.ib__send-row input { height: 42px; box-sizing: border-box; }
-.ib__send-row textarea { resize: vertical; }
-.ib__send-btns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ib__item.is-picked { border-color: #b9d7f2; background: #f6faff; }
+.ib__pick { display: flex; align-items: center; justify-content: center; padding-inline-start: 18px; cursor: pointer; }
+.ib__pick input { appearance: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid #c3cddc; border-radius: 6px; background: #fff; cursor: pointer; display: grid; place-content: center; transition: background-color .15s, border-color .15s; }
+.ib__pick input:hover { border-color: #1C75BC; }
+.ib__pick input::after { content: ""; width: 10px; height: 6px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px) scale(0); transition: transform .15s; }
+.ib__pick input:checked { background: #1C75BC; border-color: #1C75BC; }
+.ib__pick input:checked::after { transform: rotate(-45deg) translate(1px, -1px) scale(1); }
+.ib__pick input:focus-visible { outline: 2px solid #1C75BC; outline-offset: 2px; }
+
+.ib-bar { position: fixed; z-index: 95; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(720px, calc(100vw - 32px)); box-sizing: border-box; padding: 10px; background: #fff; border: 1px solid #e3e8f1; border-radius: 18px; box-shadow: 0 24px 48px -20px rgba(4,15,71,.35), 0 2px 6px rgba(4,15,71,.06); animation: ib-bar-in .28s cubic-bezier(.22,1,.36,1); }
+@keyframes ib-bar-in { from { opacity: 0; transform: translate(-50%, 16px); } }
+@media (prefers-reduced-motion: reduce) { .ib-bar { animation: none; } }
+.ib-bar__in { display: flex; align-items: center; gap: 8px; }
+.ib-bar__count { display: inline-flex; align-items: center; gap: 2px; padding-inline: 8px 0; font-size: 14px; color: #34405e; white-space: nowrap; }
+.ib-bar__count b { color: var(--navy-950, #040f47); margin-inline-end: 4px; }
+.ib-bar__x { display: inline-grid; place-content: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: #6d7891; cursor: pointer; }
+.ib-bar__x:hover { background: #f0f3f8; color: var(--ink); }
+.ib-bar__to { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid #dfe5ee; border-radius: 12px; background: #f7f9fc; color: #6d7891; transition: border-color .15s, background-color .15s; }
+.ib-bar__to:focus-within { border-color: #1C75BC; background: #fff; }
+.ib-bar__to input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: 14px; color: var(--ink); }
+.ib-bar__to:has(input[aria-invalid]) { border-color: #c11718; }
+.ib-bar__go { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #1C75BC; color: #fff; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color .15s; }
+.ib-bar__go:hover:not(:disabled) { background: #1766a6; }
+.ib-bar__go:disabled { opacity: .7; cursor: default; }
+.ib-bar__err { margin: 0; color: #b42318; font-size: 13px; font-weight: 600; }
+.ib-bar { width: auto; min-width: min(420px, calc(100vw - 32px)); }
+.ib-bar__in { justify-content: space-between; }
+
+/* The email form (opens over the inbox) */
+.ib-mail__back { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 16px; background: rgba(4,15,71,.32); animation: ib-fade-in .2s ease; }
+.ib-mail { width: min(680px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 0; background: #fff; border-radius: 18px; box-shadow: 0 30px 70px -20px rgba(4,15,71,.45); animation: ib-bar-in2 .25s cubic-bezier(.22,1,.36,1); }
+@keyframes ib-bar-in2 { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .ib-mail, .ib-mail__back { animation: none; } }
+.ib-mail__head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px 22px; }
+.ib-mail__head h2 { margin: 0; font-size: 18px; color: var(--navy-950, #040f47); }
+.ib-mail__row { display: flex; align-items: center; gap: 12px; margin: 0 22px; min-height: 46px; border-bottom: 1px solid #edf0f5; font-size: 14px; }
+.ib-mail__k { width: 62px; flex: none; color: #6d7891; }
+.ib-mail__from { color: var(--ink); font-weight: 600; }
+.ib-mail__row input { flex: 1; min-width: 0; height: 44px; border: 0; outline: 0; background: none; font: inherit; font-size: 14px; color: var(--ink); }
+.ib-mail__row:focus-within { border-bottom-color: #1C75BC; }
+.ib-mail__row:has(input[aria-invalid]) { border-bottom-color: #c11718; }
+.ib-mail__body { margin: 12px 22px 0; min-height: 220px; padding: 0; border: 0; outline: 0; resize: vertical; font: inherit; font-size: 14px; line-height: 1.55; color: var(--ink); background: none; }
+.ib-mail__files { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 22px 0; }
+.ib-mail__file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 10px; border-radius: 8px; background: #f2f6fb; color: #34405e; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ib-mail .ib-bar__err { margin: 10px 22px 0; }
+.ib-mail__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 16px 22px 18px; }
+.ib-mail__web { margin-inline-end: auto; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: #1766a6; cursor: pointer; }
+.ib-mail__web:hover { text-decoration: underline; }
+@media (max-width: 600px) { .ib-mail__back { padding: 0; place-items: end stretch; } .ib-mail { width: 100%; border-radius: 18px 18px 0 0; max-height: 92vh; } .ib-mail__foot .ib-bar__go { flex: 1 1 auto; justify-content: center; } }
+.has-ib-bar .wa-btn { display: none; }
+.ib__flash { animation: ib-fade-in .3s ease; }
+@keyframes ib-fade-in { from { opacity: 0; transform: translateY(-4px); } }
+.has-ib-bar .ib__list { padding-bottom: 130px; }
+@media (max-width: 600px) {
+  .ib-bar { bottom: 12px; }
+  .ib-bar__in { flex-wrap: wrap; }
+  .ib-bar__in { flex-wrap: nowrap; }
+}
