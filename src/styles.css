@@ -2123,8 +2123,6 @@ fieldset.ca-job__form:disabled input, fieldset.ca-job__form:disabled textarea, f
 .ib-mail__row:focus-within { border-bottom-color: #1C75BC; }
 .ib-mail__row:has(input[aria-invalid]) { border-bottom-color: #c11718; }
 .ib-mail__body { margin: 12px 22px 0; min-height: 220px; padding: 0; border: 0; outline: 0; resize: vertical; font: inherit; font-size: 14px; line-height: 1.55; color: var(--ink); background: none; }
-.ib-mail__files { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 22px 0; }
-.ib-mail__file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 10px; border-radius: 8px; background: #f2f6fb; color: #34405e; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ib-mail .ib-bar__err { margin: 10px 22px 0; }
 .ib-mail__note { margin: 10px 22px 0; font-size: 13px; color: #6d7891; }
 .ib-mail__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 16px 22px 18px; }
