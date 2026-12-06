@@ -62,15 +62,42 @@ strings are translated. Untranslated ones are mostly brand and product names.
 | Address | `https://asec-website.sara-sabry.workers.dev` (`apiBase` in `company.ts`) |
 
 - **Email CVs to the person in charge**: in the Inbox, HR ticks CVs and presses **Write email**. A form opens
-  with From careers@asecautomation.com, To (the person, remembered for next time), Subject and the message,
-  all editable, with the CVs listed as attachments. **Send** downloads an email file that Outlook opens as a
-  new message from careers@ with the CVs attached: press Send there. (Sending straight from the website would
-  need a Worker change and permission to send from the careers@ mailbox.)
+  with From careers@asecautomation.com, To (remembered for next time), Subject and the message, all editable.
+  **Send** emails the CVs straight from careers@ through Microsoft 365 (saved in its Sent Items). Until that is
+  switched on (below), Send creates an Outlook email instead.
 - It only accepts calls from `https://www.asecautomation.com`, `https://asecautomation.com` and
   `https://asec-automation.github.io`.
 - The admin password and token key are **Cloudflare secrets** (`CAREERS_ADMIN_PASSWORD`, `CAREERS_TOKEN_SECRET`).
   Never put them in this repo. This repo is public.
 - To deploy Worker changes: `npx wrangler deploy` (signed in to the company Cloudflare account).
+
+## Switch on sending CVs from careers@ (Microsoft 365)
+The website sends as careers@asecautomation.com through Microsoft Graph. One-time setup:
+
+**1. IT, in Microsoft Entra admin center (entra.microsoft.com)**
+1. App registrations → **New registration**. Name: `ASEC website mail`. Single tenant. No redirect URI.
+2. **API permissions** → Add → Microsoft Graph → **Application permissions** → `Mail.Send` → Add →
+   **Grant admin consent**.
+3. **Certificates & secrets** → New client secret (24 months) → copy the **Value** right away.
+4. Note the **Directory (tenant) ID** and **Application (client) ID** from the Overview page.
+5. Limit the app to the careers mailbox only (Exchange Online PowerShell), so it can't send as anyone else:
+   ```powershell
+   New-ApplicationAccessPolicy -AppId <Application (client) ID> -PolicyScopeGroupId careers@asecautomation.com -AccessRight RestrictAccess -Description "ASEC website: careers mailbox only"
+   ```
+
+**2. Someone with the company Cloudflare account, on a computer with Node.js and this repo**
+```bash
+npx wrangler login
+npx wrangler secret put MS_TENANT_ID
+npx wrangler secret put MS_CLIENT_ID
+npx wrangler secret put MS_CLIENT_SECRET
+npx wrangler deploy
+```
+(Each `secret put` asks for the value: paste it there, never in the repo or a chat.) To send from another mailbox,
+add a variable `MAIL_FROM` in Cloudflare (Workers → asec-website → Settings → Variables and Secrets).
+
+Then open the Inbox, tick a CV and press **Write email**: the "isn't switched on yet" line is gone and **Send** sends.
+The secret expires: put a new one in with `npx wrangler secret put MS_CLIENT_SECRET` before it does.
 
 ## DNS (at Vodafone, SolidCP panel)
 | Name | Type | Value |
