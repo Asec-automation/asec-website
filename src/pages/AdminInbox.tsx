@@ -159,17 +159,13 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
     return { name: it.cv?.name || 'CV.pdf', type: f.headers.get('Content-Type') || 'application/octet-stream', blob: await f.blob() }
   }
   const pickedItems = () => items.filter((i) => picked.includes(i.id))
-  /** The email lists only the role and the CV file of each selected application. */
+  /** The email names only the role; the CVs are attached, not listed. */
   const emailText = (list: Summary[]) => {
-    const role = (i: Summary) => (i.title || 'Open application').trim()
-    const groups = new Map<string, string[]>()
-    list.forEach((i) => groups.set(role(i), [...(groups.get(role(i)) || []), i.cv ? i.cv.name : '(no CV attached)']))
-    const roles = [...groups.keys()]
+    const roles = [...new Set(list.map((i) => (i.title || 'Open application').trim()))]
     const cvs = list.length === 1 ? 'the attached CV' : `the ${list.length} attached CVs`
-    const bullets = (r: string) => groups.get(r)!.map((c) => `• ${c}`).join('\n')
-    const lines = roles.length === 1 ? [bullets(roles[0])] : roles.map((r) => `${r}:\n${bullets(r)}`)
+    const forRoles = roles.length === 1 ? roles[0] : `${roles.slice(0, -1).join(', ')} and ${roles.at(-1)}`
     return { subject: `CVs for your review — ${roles.length === 1 ? roles[0] : `${roles.length} roles`}`,
-      text: `Hello,\n\nPlease review ${cvs}${roles.length === 1 ? ` for the ${roles[0]} role` : ''} and let us know who you would like to interview.\n\n${lines.join('\n\n')}\n\nBest regards,\nHR Team` }
+      text: `Hello,\n\nPlease review ${cvs} for the ${forRoles} ${roles.length === 1 ? 'role' : 'roles'} and let us know who you would like to interview.\n\nBest regards,\nHR Team` }
   }
   /**
    * attach: build a ready-to-send Outlook email with the CVs attached.
@@ -304,9 +300,6 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
               <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} /></label>
             <label className="sr-only" htmlFor="ib-mail-body">Message</label>
             <textarea id="ib-mail-body" className="ib-mail__body" value={preparing ? 'Preparing…' : body} disabled={preparing} onChange={(e) => { setBody(e.target.value); setErr('') }} rows={12} />
-            <div className="ib-mail__files" aria-label="Attachments">
-              {pickedItems().map((i) => <span key={i.id} className="ib-mail__file"><LuFileText aria-hidden /> {i.cv ? i.cv.name : `${i.name || i.email} (no CV)`}</span>)}
-            </div>
             {err && <p className="ib-bar__err" role="alert">{err}</p>}
             {!direct && <p className="ib-mail__note">Sending straight from the website isn’t switched on yet, so Send creates an Outlook email for you to send.</p>}
             <div className="ib-mail__foot">
