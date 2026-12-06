@@ -120,16 +120,6 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
     if (!demo) await fetch(`${INBOX_API}?id=${encodeURIComponent(it.id)}`, { method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(interview ? { stage, interview } : { stage }) }).catch(() => {})
   }
   const togglePick = (id: string) => setPicked((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
-  /** The full record (phone, position) of each ticked application. */
-  const details = async (it: Summary): Promise<Full> => {
-    if (full[it.id]) return full[it.id]
-    if (demo) return { ...it, phone: '+20 100 000 0000', position: it.title }
-    const r = await fetch(`${INBOX_API}?id=${encodeURIComponent(it.id)}`, { headers: auth, cache: 'no-store' })
-    if (r.status === 401) { onSignOut(); throw new Error('Please sign in again.') }
-    const d = await r.json().catch(() => ({}))
-    if (!r.ok || !d.item) throw new Error(`Couldn’t load the application from ${it.name || it.email}.`)
-    return d.item
-  }
   /** The CV file itself, through a short-lived signed link. */
   const cvFile = async (it: Summary) => {
     const r = await fetch(`${INBOX_API}?cv=${encodeURIComponent(it.id)}&mode=download`, { headers: auth, cache: 'no-store' })
@@ -140,21 +130,26 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
     return { name: it.cv?.name || 'CV.pdf', type: f.headers.get('Content-Type') || 'application/octet-stream', blob: await f.blob() }
   }
   const pickedItems = () => items.filter((i) => picked.includes(i.id))
-  const emailText = (list: Full[]) => {
-    const roles = [...new Set(list.map((f) => f.position || f.title).filter(Boolean))]
-    const lines = list.map((f, k) => [`${k + 1}. ${f.name || f.email}${f.position || f.title ? ` — ${f.position || f.title}` : ''}`, `   Email: ${f.email}`, f.phone ? `   Phone: ${f.phone}` : '', `   Applied: ${when(f.at)}`, f.cv ? `   CV: ${f.cv.name}` : '   CV: none'].filter(Boolean).join('\n'))
-    return { subject: `CVs for your review${roles.length === 1 ? ` — ${roles[0]}` : ''} (${list.length})`,
-      text: `Hello,\n\nPlease review ${list.length === 1 ? 'this candidate' : `these ${list.length} candidates`}${roles.length === 1 ? ` for the ${roles[0]} position` : ''} and let us know who you would like to interview.\n\n${lines.join('\n\n')}\n\nThe CVs are attached.\n\nBest regards,\nHR Team` }
+  /** The email lists only the role and the CV file of each selected application. */
+  const emailText = (list: Summary[]) => {
+    const role = (i: Summary) => (i.title || 'Open application').trim()
+    const groups = new Map<string, string[]>()
+    list.forEach((i) => groups.set(role(i), [...(groups.get(role(i)) || []), i.cv ? i.cv.name : '(no CV attached)']))
+    const roles = [...groups.keys()]
+    const cvs = list.length === 1 ? 'the attached CV' : `the ${list.length} attached CVs`
+    const bullets = (r: string) => groups.get(r)!.map((c) => `• ${c}`).join('\n')
+    const lines = roles.length === 1 ? [bullets(roles[0])] : roles.map((r) => `${r}:\n${bullets(r)}`)
+    return { subject: `CVs for your review — ${roles.length === 1 ? roles[0] : `${roles.length} roles`}`,
+      text: `Hello,\n\nPlease review ${cvs}${roles.length === 1 ? ` for the ${roles[0]} role` : ''} and let us know who you would like to interview.\n\n${lines.join('\n\n')}\n\nBest regards,\nHR Team` }
   }
   /**
    * attach: build a ready-to-send Outlook email with the CVs attached.
    * Otherwise: download the CVs and open an email (for Outlook on the web), so HR attaches them by hand.
    */
   /** Open the email form, filled in with the selected candidates (HR can change everything). */
-  const compose = async () => {
+  const compose = () => {
     setErr(''); setFlash(''); setComposing(true); setPreparing(true)
-    try { const t = emailText(await Promise.all(pickedItems().map(details))); setSubject(t.subject); setBody(t.text) }
-    catch (x) { setErr((x as Error).message) } finally { setPreparing(false) }
+    const t = emailText(pickedItems()); setSubject(t.subject); setBody(t.text); setPreparing(false)
   }
   const emailPicked = async (attach: boolean) => {
     const addr = to.trim(); const text = body.trim()
