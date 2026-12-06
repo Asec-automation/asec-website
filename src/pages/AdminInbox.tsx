@@ -326,11 +326,6 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
                       {it.interview && <><dt>Interview</dt><dd>{fmtDate(it.interview.date)}, {fmtTime(it.interview.time)} · {it.interview.interviewer}</dd></>}
                     </dl>
                     {f?.message && <div className="ib__msg">{f.message}</div>}
-                    {f?.history && f.history.length > 0 && (
-                      <details className="ib__hist"><summary>Activity ({f.history.length})</summary>
-                        <ol>{[...f.history].reverse().map((h, k) => <li key={k}><b>{h.by}</b> {h.a}<time>{when(h.at)}</time></li>)}</ol>
-                      </details>
-                    )}
                     {!f && <p className="muted">Loading…</p>}
                     {it.kind === 'application' && !bin && <ReplyTemplates name={f?.name || it.name} email={it.email} position={f?.position || it.title} interview={it.interview} onSchedule={(iv) => setStage(it, 'interview', iv)} onMove={(st) => setStage(it, st)} />}
                     {it.kind === 'application' && !bin && (
