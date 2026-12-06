@@ -35,14 +35,13 @@ export const secretOf = (env) => env.CAREERS_TOKEN_SECRET || env.CAREERS_ADMIN_P
  * Staff sign-in
  *   Personal accounts live in KV (STAFF_KEY): { username, name, roles, pw, active, createdAt, createdBy }.
  *   roles: "careers" (recruitment: jobs + applicants), "business" (business inquiries),
- *          "manager" (hiring manager: only the CVs HR sends them, to choose who to interview),
  *          "admin" (everything, plus staff accounts)
  *   Built-in accounts (secrets in Cloudflare): hr → CAREERS_ADMIN_PASSWORD, business → BUSINESS_ADMIN_PASSWORD,
  *   admin → ADMIN_PASSWORD (the first administrator, who creates everyone else).
  *   Tokens: "<body>.<expiry>.<signature>", body = "careers" | "business" (shared accounts) | "u~<username>".
  * ------------------------------------------------------------------------------------------ */
 export const STAFF_KEY = 'asec:staff:users'
-export const ROLES = ['careers', 'business', 'manager', 'admin']
+export const ROLES = ['careers', 'business', 'admin']
 export async function loadStaff(kv) { try { const v = JSON.parse((await kv.get(STAFF_KEY)) || '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
 export async function saveStaff(kv, list) { await kv.put(STAFF_KEY, JSON.stringify(list)) }
 
@@ -141,7 +140,7 @@ export async function onRequest({ request, env }) {
         who = `u~${acc.username}`; name = acc.name || acc.username; roles = acc.roles || []
       }
       await kv.delete(lk)
-      const role = roles.includes('admin') || roles.includes('careers') || roles.includes('manager') ? 'careers' : 'business'
+      const role = roles.includes('admin') || roles.includes('careers') ? 'careers' : 'business'
       return json(200, { token: await makeToken(env, who), role, roles, name, username: key, hours: TOKEN_HOURS })
     }
 

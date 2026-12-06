@@ -6,7 +6,6 @@ interface Account { username: string; name: string; roles: string[]; active: boo
 const AREAS: [string, string, string][] = [
   ['careers', 'Recruitment', 'Job openings, applicants and CVs, interviews, email templates'],
   ['business', 'Business inquiries', 'Messages from the Contact Us form'],
-  ['manager', 'Hiring manager', 'Only the CVs HR sends them, to choose who to interview'],
   ['admin', 'Administrator', 'Everything, plus adding staff and resetting passwords'],
 ]
 const LABEL = Object.fromEntries(AREAS.map(([k, l]) => [k, l]))
