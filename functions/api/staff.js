@@ -2,13 +2,15 @@
  * ASEC staff accounts — personal sign-ins for the careers and business admins.
  *
  *   GET    /api/staff?me=1          → the signed-in person { user, name, roles } (any sign-in)
+ *   GET    /api/staff?managers=1    → active hiring managers [{ username, name }] (recruitment), for "Send to manager"
  *   GET    /api/staff               → all accounts, without passwords (admin)
  *   POST   /api/staff               → { username, name, password, roles } create an account (admin)
  *   PATCH  /api/staff?u=USERNAME    → { name?, roles?, active?, password? } change an account (admin)
  *   DELETE /api/staff?u=USERNAME    → remove an account (admin)
  *   POST   /api/staff?action=password → { current, password } change your own password (personal accounts)
  *
- * roles: "careers" (recruitment), "business" (business inquiries), "admin" (everything + staff accounts).
+ * roles: "careers" (recruitment), "business" (business inquiries), "manager" (reviews the CVs HR sends them),
+ *        "admin" (everything + staff accounts).
  * Passwords are stored only as salted PBKDF2 hashes.
  */
 import { session, can, loadStaff, saveStaff, hashPassword, checkPassword, ROLES } from './careers.js'
@@ -30,6 +32,11 @@ export async function onRequest({ request, env }) {
     if (!me) return json(401, { error: 'Please sign in again.' })
 
     if (request.method === 'GET' && url.searchParams.get('me')) return json(200, { me })
+    if (request.method === 'GET' && url.searchParams.get('managers')) {
+      if (!can(me, 'careers')) return json(403, { error: 'Only recruitment staff can see this list.' })
+      const managers = (await loadStaff(kv)).filter((x) => x.active !== false && (x.roles || []).includes('manager')).map((x) => ({ username: x.username, name: x.name || x.username }))
+      return json(200, { managers })
+    }
 
     // Change your own password (personal accounts only)
     if (request.method === 'POST' && url.searchParams.get('action') === 'password') {

@@ -61,6 +61,10 @@ strings are translated. Untranslated ones are mostly brand and product names.
 | Settings | `wrangler.jsonc` (Worker name `asec-website`, KV namespace `CAREERS_KV`) |
 | Address | `https://asec-website.sara-sabry.workers.dev` (`apiBase` in `company.ts`) |
 
+- **Hiring managers**: an administrator gives the person in charge a staff account with the area
+  *Hiring manager*. HR ticks CVs in the Inbox and presses **Send to manager**. The manager signs in at
+  `/careers/admin/`, sees only the CVs sent to them, and chooses Interview, Maybe or Not suitable (with an
+  optional comment). HR sees the choice in the **Sent to manager** tab.
 - It only accepts calls from `https://www.asecautomation.com`, `https://asecautomation.com` and
   `https://asec-automation.github.io`.
 - The admin password and token key are **Cloudflare secrets** (`CAREERS_ADMIN_PASSWORD`, `CAREERS_TOKEN_SECRET`).
