@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { LuDownload, LuTrash2, LuUndo2, LuMail, LuMailOpen, LuRefreshCw, LuFileText, LuBriefcase, LuMessageSquare, LuBell, LuSearch, LuX, LuSend } from 'react-icons/lu'
+import { LuDownload, LuTrash2, LuUndo2, LuMail, LuMailOpen, LuRefreshCw, LuFileText, LuBriefcase, LuMessageSquare, LuBell, LuSearch, LuX } from 'react-icons/lu'
 import { INBOX_API, API_BASE } from '../content/live-jobs'
-import { company } from '../content/company'
 import { ReplyTemplates, fmtDate, fmtTime, type Stage, type Interview } from '../components/ReplyTemplates'
 import { InterviewCalendar } from '../components/InterviewCalendar'
 
@@ -18,37 +17,8 @@ const KIND: Record<Kind, { label: string; icon: React.ReactNode }> = {
 const when = (t: number) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(2)} MB`
 
-/* ---- Email selected CVs to the person in charge ---- */
-const MGR_KEY = 'asec-manager-emails'
-const savedEmails = (): string[] => { try { const v = JSON.parse(localStorage.getItem(MGR_KEY) || '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
-const rememberEmail = (e: string) => { try { localStorage.setItem(MGR_KEY, JSON.stringify([e, ...savedEmails().filter((x) => x !== e)].slice(0, 8))) } catch {} }
-const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)
-const b64 = (u: Uint8Array) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s).replace(/.{76}/g, '$&\r\n') }
-const utf8 = (t: string) => new TextEncoder().encode(t)
-const hdr = (t: string) => (/^[\x20-\x7e]*$/.test(t) ? t : `=?UTF-8?B?${b64(utf8(t)).replace(/\r\n/g, '')}?=`)
-/**
- * A ready-to-send email (.eml). "X-Unsent: 1" makes Outlook open it as a new message (not a received one),
- * with the recipient, subject, text and CVs filled in, so HR only checks it and presses Send.
- */
-/** CVs go out from the careers mailbox. */
-const FROM = company.contact.hrEmail || 'careers@asecautomation.com'
-function makeEml(to: string, subject: string, text: string, files: { name: string; type: string; data: Uint8Array }[]) {
-  const B = `asec-${Date.now().toString(36)}`
-  const out = [`From: ${FROM}`, `To: ${to}`, `Subject: ${hdr(subject)}`, 'X-Unsent: 1', 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B}"`, '',
-    `--${B}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(utf8(text))]
-  for (const f of files) {
-    const name = hdr(f.name.replace(/["\\\r\n]/g, ''))
-    out.push(`--${B}`, `Content-Type: ${f.type || 'application/octet-stream'}; name="${name}"`, 'Content-Transfer-Encoding: base64',
-      `Content-Disposition: attachment; filename="${name}"`, '', b64(f.data))
-  }
-  out.push(`--${B}--`, '')
-  return new Blob([out.join('\r\n')], { type: 'message/rfc822' })
-}
-const saveFile = (blob: Blob, name: string) => { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name.replace(/[–—]/g, '-'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60e3) }
-
 /** The website inbox: every application (with CV), contact message and job-alert sign-up. */
-/** pick: HR can tick applications and email their CVs to the person in charge. */
-export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['application', 'contact', 'alert'], stages, active = true, calendar = false, bin = false, pick = false }: { token: string; demo: boolean; onSignOut: () => void; onCount: (n: number) => void; kinds?: Kind[]; stages?: Stage[]; active?: boolean; calendar?: boolean; bin?: boolean; pick?: boolean }) {
+export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['application', 'contact', 'alert'], stages, active = true, calendar = false, bin = false }: { token: string; demo: boolean; onSignOut: () => void; onCount: (n: number) => void; kinds?: Kind[]; stages?: Stage[]; active?: boolean; calendar?: boolean; bin?: boolean }) {
   const fits = (i: Summary) => (bin ? !!i.deleted : !i.deleted) && kinds.includes(i.kind) && (bin || (i.kind !== 'application' || !stages || stages.includes(i.stage || 'new')))
   const keep = (l: Summary[]) => l.filter(fits)
   const [day, setDay] = useState('')
@@ -62,20 +32,6 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
   const [position, setPosition] = useState('')
   const [full, setFull] = useState<Record<string, Full>>({})
   const auth = { Authorization: `Bearer ${token}` }
-  const [picked, setPicked] = useState<string[]>([])
-  const [to, setTo] = useState(() => savedEmails()[0] || '')
-  const [composing, setComposing] = useState(false)
-  const [subject, setSubject] = useState('')
-  const [body, setBody] = useState('')
-  const [preparing, setPreparing] = useState(false)
-  /** Can the website send the email itself (Microsoft 365 connected)? Otherwise Send makes an Outlook file. */
-  const [direct, setDirect] = useState(false)
-  const [from, setFrom] = useState(FROM)
-  const [busy, setBusy] = useState(false)
-  const [flash, setFlash] = useState('')
-  useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(''), 9000); return () => clearTimeout(t) }, [flash])
-  /** While the email bar is open, hide the WhatsApp bubble so it doesn't cover it. */
-  useEffect(() => { const on = pick && picked.length > 0; document.body.classList.toggle('has-ib-bar', on); if (!on) setComposing(false); return () => document.body.classList.remove('has-ib-bar') }, [pick, picked.length])
 
   const load = () => {
     if (demo) {
@@ -92,7 +48,7 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
       .catch((x) => setErr((x as Error).message || 'Couldn’t load the inbox.'))
       .finally(() => setLoading(false))
   }
-  useEffect(() => { if (active) { load(); setPicked([]) } }, [token, demo, active])
+  useEffect(() => { if (active) load() }, [token, demo, active])
   useEffect(() => { onCount(items.filter((i) => !i.read).length) }, [items])
 
   /** Job titles people applied for, with counts, so HR can see everyone who applied to one role. */
@@ -121,87 +77,6 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
     setItems((l) => (fits(next) ? l.map((i) => (i.id === it.id ? next : i)) : l.filter((i) => i.id !== it.id)))
     if (!fits(next)) setOpen(null)
     if (!demo) await fetch(`${INBOX_API}?id=${encodeURIComponent(it.id)}`, { method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(interview ? { stage, interview } : { stage }) }).catch(() => {})
-  }
-  useEffect(() => {
-    if (!pick || !active) return
-    if (demo) { setDirect(true); return }
-    fetch(`${INBOX_API}?action=mail`, { headers: auth, cache: 'no-store' }).then((r) => r.json()).then((d) => { setDirect(d.direct === true); if (d.from) setFrom(d.from) }).catch(() => setDirect(false))
-  }, [pick, active, demo])
-  /** Send straight from the careers mailbox (no download, no Outlook step). */
-  const sendDirect = async () => {
-    const list = pickedItems(); const addr = to.trim()
-    setErr(''); setFlash('')
-    if (!addr.split(/[,;\s]+/).filter(Boolean).every(emailOk)) { setErr('Enter the email address of the person you are sending to.'); return }
-    if (!subject.trim()) { setErr('Write a subject.'); return }
-    if (!body.trim()) { setErr('Write your message.'); return }
-    setBusy(true)
-    try {
-      if (!demo) {
-        const r = await fetch(`${INBOX_API}?action=send`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ to: addr, subject, text: body, ids: list.map((i) => i.id) }) })
-        const d = await r.json().catch(() => ({}))
-        if (r.status === 401) { onSignOut(); return }
-        if (!r.ok) throw new Error(d.error || 'The email could not be sent. Please try again.')
-      }
-      addr.split(/[,;\s]+/).filter(Boolean).forEach(rememberEmail)
-      setItems((l) => l.map((i) => (picked.includes(i.id) ? { ...i, read: true } : i)))
-      setPicked([]); setComposing(false)
-      setFlash(`Sent to ${addr} from ${from}${demo ? ' (demo: nothing was sent)' : ''}.`)
-    } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
-  }
-  const togglePick = (id: string) => setPicked((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
-  /** The CV file itself, through a short-lived signed link. */
-  const cvFile = async (it: Summary) => {
-    const r = await fetch(`${INBOX_API}?cv=${encodeURIComponent(it.id)}&mode=download`, { headers: auth, cache: 'no-store' })
-    const d = await r.json().catch(() => ({}))
-    if (!r.ok || !d.url) throw new Error(`Couldn’t get the CV of ${it.name || it.email}.`)
-    const f = await fetch(API_BASE + d.url, { cache: 'no-store' })
-    if (!f.ok) throw new Error(`Couldn’t download the CV of ${it.name || it.email}.`)
-    return { name: it.cv?.name || 'CV.pdf', type: f.headers.get('Content-Type') || 'application/octet-stream', blob: await f.blob() }
-  }
-  const pickedItems = () => items.filter((i) => picked.includes(i.id))
-  /** The email names only the role; the CVs are attached, not listed. */
-  const emailText = (list: Summary[]) => {
-    const roles = [...new Set(list.map((i) => (i.title || 'Open application').trim()))]
-    const cvs = list.length === 1 ? 'the attached CV' : `the ${list.length} attached CVs`
-    const forRoles = roles.length === 1 ? roles[0] : `${roles.slice(0, -1).join(', ')} and ${roles.at(-1)}`
-    return { subject: `CVs for your review — ${roles.length === 1 ? roles[0] : `${roles.length} roles`}`,
-      text: `Hello,\n\nPlease review ${cvs} for the ${forRoles} ${roles.length === 1 ? 'role' : 'roles'} and let us know who you would like to interview.\n\nBest regards,\nHR Team` }
-  }
-  /**
-   * attach: build a ready-to-send Outlook email with the CVs attached.
-   * Otherwise: download the CVs and open an email (for Outlook on the web), so HR attaches them by hand.
-   */
-  /** Open the email form, filled in with the selected candidates (HR can change everything). */
-  const compose = () => {
-    setErr(''); setFlash(''); setComposing(true); setPreparing(true)
-    const t = emailText(pickedItems()); setSubject(t.subject); setBody(t.text); setPreparing(false)
-  }
-  const emailPicked = async (attach: boolean) => {
-    const addr = to.trim(); const text = body.trim()
-    setErr(''); setFlash('')
-    if (!emailOk(addr)) { setErr('Enter the email address of the person you are sending to.'); return }
-    if (!text) { setErr('Write your message.'); return }
-    const list = pickedItems(); if (!list.length) return
-    setBusy(true)
-    try {
-      const withCv = list.filter((i) => i.cv)
-      const files = demo ? [] : await Promise.all(withCv.map(cvFile))
-      if (attach) {
-        const data = await Promise.all(files.map(async (f) => ({ name: f.name, type: f.type, data: new Uint8Array(await f.blob.arrayBuffer()) })))
-        saveFile(makeEml(addr, subject, text, data), `${subject.replace(/[^\w\s()-]/g, '').trim() || 'CVs for review'}.eml`)
-      } else {
-        files.forEach((f) => saveFile(f.blob, f.name))
-        // Let the downloads start before the email program takes over.
-        await new Promise((r) => setTimeout(r, 1200))
-        window.location.href = `mailto:${encodeURIComponent(addr)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`
-      }
-      rememberEmail(addr)
-      list.filter((i) => !i.read).forEach((i) => setRead(i.id, true))
-      setPicked([]); setComposing(false)
-      setFlash(attach
-        ? `Your email to ${addr} is ready${demo ? ' (demo: no CVs attached)' : ''}. Open the downloaded file: Outlook shows it from ${FROM} with the CVs attached. Press Send.`
-        : `${demo ? 'Demo: no CVs downloaded. ' : ''}In the email that opened, choose ${FROM} as the sender, attach the downloaded ${files.length === 1 ? 'CV' : 'CVs'} and press Send.`)
-    } catch (x) { setErr((x as Error).message || 'Something went wrong. Please try again.') } finally { setBusy(false) }
   }
   const pickPosition = (t: string) => { setPosition((p) => (p === t ? '' : t)); setFilter('application') }
   const count = (k: Kind) => items.filter((i) => i.kind === k).length
@@ -275,41 +150,7 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
       {calendar && <InterviewCalendar items={calItems} day={day} onDay={setDay} />}
       {day && <p className="ib__result">Interviews on {fmtDate(day)} · <button type="button" className="ib__link" onClick={() => setDay('')}>show all</button></p>}
       {(q || position) && !loading && <p className="ib__result">{shown.length} {shown.length === 1 ? 'result' : 'results'}{position ? ` for “${position}”` : ''}{q ? ` matching “${q}”` : ''}</p>}
-      {err && !composing && <p className="ca-msg ca-msg--err">{err}</p>}
-      {flash && <p className="ca-msg ca-msg--ok ib__flash" role="status">{flash}</p>}
-      {pick && picked.length > 0 && !composing && (
-        <div className="ib-bar" role="region" aria-label="Selected CVs">
-          <div className="ib-bar__in">
-            <span className="ib-bar__count"><span><b>{picked.length}</b> {picked.length === 1 ? 'CV' : 'CVs'} selected</span>
-              <button type="button" className="ib-bar__x" onClick={() => setPicked([])} aria-label="Clear selection" title="Clear selection"><LuX aria-hidden /></button></span>
-            <button type="button" className="ib-bar__go" onClick={compose}><LuMail aria-hidden /> Write email</button>
-          </div>
-        </div>
-      )}
-      {pick && composing && (
-        <div className="ib-mail__back" onClick={(e) => { if (e.target === e.currentTarget && !busy) setComposing(false) }}>
-          <form className="ib-mail" role="dialog" aria-modal="true" aria-labelledby="ib-mail-h" noValidate
-            onSubmit={(e) => { e.preventDefault(); if (direct) sendDirect(); else emailPicked(true) }} onKeyDown={(e) => { if (e.key === 'Escape' && !busy) setComposing(false) }}>
-            <div className="ib-mail__head"><h2 id="ib-mail-h">New email</h2>
-              <button type="button" className="ib-bar__x" onClick={() => setComposing(false)} aria-label="Close" disabled={busy}><LuX aria-hidden /></button></div>
-            <div className="ib-mail__row"><span className="ib-mail__k">From</span><span className="ib-mail__from">{from}</span></div>
-            <label className="ib-mail__row"><span className="ib-mail__k">To</span>
-              <input type="email" list="ib-mgr-emails" value={to} onChange={(e) => { setTo(e.target.value); setErr('') }} placeholder="name@asecautomation.com" autoComplete="off" spellCheck={false} autoFocus aria-invalid={(!!err && !emailOk(to.trim())) || undefined} />
-              <datalist id="ib-mgr-emails">{savedEmails().map((e) => <option key={e} value={e} />)}</datalist></label>
-            <label className="ib-mail__row"><span className="ib-mail__k">Subject</span>
-              <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} /></label>
-            <label className="sr-only" htmlFor="ib-mail-body">Message</label>
-            <textarea id="ib-mail-body" className="ib-mail__body" value={preparing ? 'Preparing…' : body} disabled={preparing} onChange={(e) => { setBody(e.target.value); setErr('') }} rows={12} />
-            {err && <p className="ib-bar__err" role="alert">{err}</p>}
-            {!direct && <p className="ib-mail__note">Sending straight from the website isn’t switched on yet, so Send creates an Outlook email for you to send.</p>}
-            <div className="ib-mail__foot">
-              {direct ? <span className="ib-mail__web" /> : <button type="button" className="ib-mail__web" onClick={() => emailPicked(false)} disabled={busy || preparing}>Using Outlook on the web?</button>}
-              <button type="button" className="ca-btn" onClick={() => setComposing(false)} disabled={busy}>Cancel</button>
-              <button type="submit" className="ib-bar__go" disabled={busy || preparing}><LuSend aria-hidden /> {busy ? (direct ? 'Sending…' : 'Preparing…') : 'Send'}</button>
-            </div>
-          </form>
-        </div>
-      )}
+      {err && <p className="ca-msg ca-msg--err">{err}</p>}
       {loading ? <p className="muted">Loading inbox…</p> : shown.length === 0 ? (
         (q || position) && items.length ? <div className="ca-empty"><h2>No matches</h2><p>Nothing matches your search. Try another job title or clear the search.</p></div>
         : <div className="ca-empty"><h2>Nothing here yet</h2><p>{bin ? 'Deleted applications and messages appear here. Restore them, or delete them forever.' : business ? 'Messages sent through the Contact Us form (quotes, site visits, partnership and service questions) appear here.' : stages && !stages.includes('new') ? `Applications moved to ${stages.map((x) => STAGE_LABEL[x]).join(' / ')} appear here.` : 'New job applications and job-alert sign-ups from the website appear here.'}</p></div>
@@ -318,8 +159,7 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
           {shown.map((it) => {
             const f = full[it.id]; const isOpen = open === it.id
             return (
-              <li key={it.id} className={`ib__item ${it.read ? '' : 'is-new'} ${pick && it.kind === 'application' ? 'has-pick' : ''} ${picked.includes(it.id) ? 'is-picked' : ''}`}>
-                {pick && it.kind === 'application' && <label className="ib__pick"><input type="checkbox" checked={picked.includes(it.id)} onChange={() => togglePick(it.id)} /><span className="sr-only">Select {it.name || it.email}</span></label>}
+              <li key={it.id} className={`ib__item ${it.read ? '' : 'is-new'}`}>
                 <button type="button" className="ib__row" onClick={() => toggle(it)} aria-expanded={isOpen}>
                   <span className={`ib__kind ib__kind--${it.kind}`}>{KIND[it.kind].icon}</span>
                   <span className="ib__main"><strong>{it.name || it.email}</strong><span>{KIND[it.kind].label}{it.title ? ` · ${it.title}` : ''}</span>{it.interview && it.stage === 'interview' && <span className="ib__iv">Interview · {fmtDate(it.interview.date)}, {fmtTime(it.interview.time)} · {it.interview.interviewer}</span>}</span>

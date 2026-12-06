@@ -23,8 +23,6 @@ contact system on a Cloudflare Worker. It replaced the old WordPress site, which
 - `REVIEW_MODE = false` (all drafts approved)
 - HR guides in English and Arabic, a project report and a launch write-up
 
-- Email CVs to the person in charge (Dec 2026): HR ticks CVs in the Inbox and gets a ready-to-send Outlook email with them attached
-
 ## Launch (18 Nov 2026)
 - DNS stays at Vodafone. Records: `@` A 185.199.108.153 and `www` CNAME asec-automation.github.io. Email records unchanged.
 - Repo made public (required for free GitHub Pages; no secrets in it).
@@ -39,7 +37,6 @@ contact system on a Cloudflare Worker. It replaced the old WordPress site, which
 - [ ] Set up the Google Business Profile
 - [ ] Replace stock photos with original project photos when available
 - [ ] Final Arabic read-through
-- [ ] IT + Cloudflare: switch on sending CVs from careers@ (see README, "Switch on sending CVs from careers@")
 - [ ] Email copies of applications from the inbox (needs Cloudflare Email Routing, which needs the domain's mail on Cloudflare)
 
 ## Known limitations

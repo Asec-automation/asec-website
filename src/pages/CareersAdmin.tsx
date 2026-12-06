@@ -128,8 +128,8 @@ function Workspace({ token, demo, onSignOut }: { token: string; demo: boolean; o
       </div>}
       <div hidden={tab !== 'jobs'}><Editor token={token} demo={demo} onSignOut={onSignOut} /></div>
       <div hidden={tab !== 'inbox'}>
-        <Head title="Inbox" text="New applications and job alerts. Tick CVs to email them from careers@asecautomation.com." />
-        <AdminInbox {...common} onCount={setUnread} kinds={['application', 'alert']} stages={['new']} active={tab === 'inbox'} pick />
+        <Head title="Inbox" text="New job applications with CVs and job-alert sign-ups. Reply with a template or move an application to the next step." />
+        <AdminInbox {...common} onCount={setUnread} kinds={['application', 'alert']} stages={['new']} active={tab === 'inbox'} />
       </div>
       <div hidden={tab !== 'interviews'}>
         <Head title="Interviews" text="Scheduled interviews. Click a day in the calendar to see who is coming." />
