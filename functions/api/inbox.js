@@ -14,12 +14,16 @@
  *                                    stage: new | interview | accepted | rejected
  *                                    interview: { date: 'YYYY-MM-DD', time: 'HH:MM', interviewer }
  *   DELETE /api/inbox?id=ID        → delete item and CV permanently (login token)
+ *   GET    /api/inbox?action=mail  → { direct, from }: can the website send email itself? (login token)
+ *   POST   /api/inbox?action=send  → { to, subject, text, ids } send the CVs of these applications by email
+ *                                    from the careers mailbox through Microsoft 365 (recruitment login; see mail.js)
  *
  * Optional email copy: once asecautomation.com uses Cloudflare Email Routing, add a "send_email"
  * binding named INBOX_EMAIL plus the variables INBOX_FROM (e.g. website@asecautomation.com),
  * INBOX_TO_CONTACT and INBOX_TO_CAREERS. Without them, items are only stored (nothing is lost).
  */
 import { session, can, hmac, secretOf } from './careers.js'
+import { sendMail, mailReady, mailFrom, MailError } from './mail.js'
 
 const P_ITEM = 'asec:inbox:item:'
 const P_CV = 'asec:inbox:cv:'
@@ -116,7 +120,7 @@ export async function onRequest({ request, env, ctx }) {
     if (!kv) return json(500, { error: 'Storage has not been connected yet.' })
     const url = new URL(request.url)
 
-    if (request.method === 'POST') {
+    if (request.method === 'POST' && url.searchParams.get('action') !== 'send') {
       if (await rateLimited(kv, request)) return json(429, { error: 'Too many submissions. Please try again later.' })
       const r = await receive(request, kv)
       if (r.spam) return json(200, { ok: true })
@@ -148,6 +152,38 @@ export async function onRequest({ request, env, ctx }) {
     const allowed = (kind) => (kind === 'contact' ? can(me, 'business') : can(me, 'careers'))
     /** Activity history: who did what (the last 60 entries). */
     const log = (it, a) => { it.history = [...(it.history || []), { at: Date.now(), by: me.name, a }].slice(-60) }
+
+    if (request.method === 'GET' && url.searchParams.get('action') === 'mail') return json(200, { direct: mailReady(env) && can(me, 'careers'), from: mailFrom(env) })
+    /** Email the CVs of the selected applications from the careers mailbox. */
+    if (request.method === 'POST' && url.searchParams.get('action') === 'send') {
+      if (!can(me, 'careers')) return json(403, { error: 'Only recruitment staff can send CVs.' })
+      if (!mailReady(env)) return json(503, { error: 'Sending from the website is not switched on yet.' })
+      const b = await request.json().catch(() => ({}))
+      const to = [...new Set(String(b.to || '').split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))]
+      if (!to.length || to.length > 5 || !to.every(emailOk)) return json(400, { error: 'Enter a valid email address in To (up to 5, separated by commas).' })
+      const subject = clean(b.subject, 200), text = clean(String(b.text ?? '').replace(/\r\n/g, '\n'), 20000)
+      if (!subject) return json(400, { error: 'Write a subject.' })
+      if (!text) return json(400, { error: 'Write your message.' })
+      const ids = Array.isArray(b.ids) ? [...new Set(b.ids.map((x) => clean(x, 60)))].slice(0, 11) : []
+      if (!ids.length) return json(400, { error: 'Select at least one CV.' })
+      if (ids.length > 10) return json(400, { error: 'Send up to 10 CVs in one email.' })
+      const its = [], files = []; let total = 0
+      for (const i of ids) {
+        const v = await kv.get(P_ITEM + i); const it = v && JSON.parse(v)
+        if (!it || it.kind !== 'application' || it.deleted) return json(404, { error: 'One of the selected applications was not found. Refresh and try again.' })
+        its.push(it)
+        if (!it.cv) continue
+        const data = await kv.get(P_CV + i, { type: 'arrayBuffer' })
+        if (!data) continue
+        total += data.byteLength
+        files.push({ name: it.cv.name || 'CV.pdf', type: it.cv.type, data })
+      }
+      if (total > 25 * 1024 * 1024) return json(400, { error: 'These CVs are too large for one email. Send fewer at a time.' })
+      try { await sendMail(env, { to, subject, text, files }) }
+      catch (x) { return json(502, { error: x instanceof MailError ? x.message : 'The email could not be sent. Please try again.' }) }
+      for (const it of its) { it.read = true; log(it, `emailed the CV to ${to.join(', ')}`); await kv.put(P_ITEM + it.id, JSON.stringify(it), { metadata: summary(it) }) }
+      return json(200, { ok: true, sent: files.length, from: mailFrom(env), to })
+    }
     const id = clean(url.searchParams.get('id') || url.searchParams.get('cv'), 60)
     let current = null
     if (id) {

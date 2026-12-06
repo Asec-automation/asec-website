@@ -39,6 +39,7 @@ contact system on a Cloudflare Worker. It replaced the old WordPress site, which
 - [ ] Set up the Google Business Profile
 - [ ] Replace stock photos with original project photos when available
 - [ ] Final Arabic read-through
+- [ ] IT + Cloudflare: switch on sending CVs from careers@ (see README, "Switch on sending CVs from careers@")
 - [ ] Email copies of applications from the inbox (needs Cloudflare Email Routing, which needs the domain's mail on Cloudflare)
 
 ## Known limitations

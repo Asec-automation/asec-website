@@ -68,6 +68,9 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [preparing, setPreparing] = useState(false)
+  /** Can the website send the email itself (Microsoft 365 connected)? Otherwise Send makes an Outlook file. */
+  const [direct, setDirect] = useState(false)
+  const [from, setFrom] = useState(FROM)
   const [busy, setBusy] = useState(false)
   const [flash, setFlash] = useState('')
   useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(''), 9000); return () => clearTimeout(t) }, [flash])
@@ -118,6 +121,32 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
     setItems((l) => (fits(next) ? l.map((i) => (i.id === it.id ? next : i)) : l.filter((i) => i.id !== it.id)))
     if (!fits(next)) setOpen(null)
     if (!demo) await fetch(`${INBOX_API}?id=${encodeURIComponent(it.id)}`, { method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(interview ? { stage, interview } : { stage }) }).catch(() => {})
+  }
+  useEffect(() => {
+    if (!pick || !active) return
+    if (demo) { setDirect(true); return }
+    fetch(`${INBOX_API}?action=mail`, { headers: auth, cache: 'no-store' }).then((r) => r.json()).then((d) => { setDirect(d.direct === true); if (d.from) setFrom(d.from) }).catch(() => setDirect(false))
+  }, [pick, active, demo])
+  /** Send straight from the careers mailbox (no download, no Outlook step). */
+  const sendDirect = async () => {
+    const list = pickedItems(); const addr = to.trim()
+    setErr(''); setFlash('')
+    if (!addr.split(/[,;\s]+/).filter(Boolean).every(emailOk)) { setErr('Enter the email address of the person you are sending to.'); return }
+    if (!subject.trim()) { setErr('Write a subject.'); return }
+    if (!body.trim()) { setErr('Write your message.'); return }
+    setBusy(true)
+    try {
+      if (!demo) {
+        const r = await fetch(`${INBOX_API}?action=send`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ to: addr, subject, text: body, ids: list.map((i) => i.id) }) })
+        const d = await r.json().catch(() => ({}))
+        if (r.status === 401) { onSignOut(); return }
+        if (!r.ok) throw new Error(d.error || 'The email could not be sent. Please try again.')
+      }
+      addr.split(/[,;\s]+/).filter(Boolean).forEach(rememberEmail)
+      setItems((l) => l.map((i) => (picked.includes(i.id) ? { ...i, read: true } : i)))
+      setPicked([]); setComposing(false)
+      setFlash(`Sent to ${addr} from ${from}${demo ? ' (demo: nothing was sent)' : ''}.`)
+    } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
   }
   const togglePick = (id: string) => setPicked((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
   /** The CV file itself, through a short-lived signed link. */
@@ -264,10 +293,10 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
       {pick && composing && (
         <div className="ib-mail__back" onClick={(e) => { if (e.target === e.currentTarget && !busy) setComposing(false) }}>
           <form className="ib-mail" role="dialog" aria-modal="true" aria-labelledby="ib-mail-h" noValidate
-            onSubmit={(e) => { e.preventDefault(); emailPicked(true) }} onKeyDown={(e) => { if (e.key === 'Escape' && !busy) setComposing(false) }}>
+            onSubmit={(e) => { e.preventDefault(); if (direct) sendDirect(); else emailPicked(true) }} onKeyDown={(e) => { if (e.key === 'Escape' && !busy) setComposing(false) }}>
             <div className="ib-mail__head"><h2 id="ib-mail-h">New email</h2>
               <button type="button" className="ib-bar__x" onClick={() => setComposing(false)} aria-label="Close" disabled={busy}><LuX aria-hidden /></button></div>
-            <div className="ib-mail__row"><span className="ib-mail__k">From</span><span className="ib-mail__from">{FROM}</span></div>
+            <div className="ib-mail__row"><span className="ib-mail__k">From</span><span className="ib-mail__from">{from}</span></div>
             <label className="ib-mail__row"><span className="ib-mail__k">To</span>
               <input type="email" list="ib-mgr-emails" value={to} onChange={(e) => { setTo(e.target.value); setErr('') }} placeholder="name@asecautomation.com" autoComplete="off" spellCheck={false} autoFocus aria-invalid={(!!err && !emailOk(to.trim())) || undefined} />
               <datalist id="ib-mgr-emails">{savedEmails().map((e) => <option key={e} value={e} />)}</datalist></label>
@@ -279,10 +308,11 @@ export function AdminInbox({ token, demo, onSignOut, onCount, kinds = ['applicat
               {pickedItems().map((i) => <span key={i.id} className="ib-mail__file"><LuFileText aria-hidden /> {i.cv ? i.cv.name : `${i.name || i.email} (no CV)`}</span>)}
             </div>
             {err && <p className="ib-bar__err" role="alert">{err}</p>}
+            {!direct && <p className="ib-mail__note">Sending straight from the website isn’t switched on yet, so Send creates an Outlook email for you to send.</p>}
             <div className="ib-mail__foot">
-              <button type="button" className="ib-mail__web" onClick={() => emailPicked(false)} disabled={busy || preparing}>Using Outlook on the web?</button>
+              {direct ? <span className="ib-mail__web" /> : <button type="button" className="ib-mail__web" onClick={() => emailPicked(false)} disabled={busy || preparing}>Using Outlook on the web?</button>}
               <button type="button" className="ca-btn" onClick={() => setComposing(false)} disabled={busy}>Cancel</button>
-              <button type="submit" className="ib-bar__go" disabled={busy || preparing}><LuSend aria-hidden /> {busy ? 'Preparing…' : 'Send'}</button>
+              <button type="submit" className="ib-bar__go" disabled={busy || preparing}><LuSend aria-hidden /> {busy ? (direct ? 'Sending…' : 'Preparing…') : 'Send'}</button>
             </div>
           </form>
         </div>
