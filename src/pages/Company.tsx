@@ -57,13 +57,13 @@ export function Certificates() {
 }
 
 /* ============================== ABOUT ============================== */
-/** The leadership team: three equal cards side by side, each with a photo, role, name and a short word. */
+/** The leadership team on a dark navy band: three equal cards, each with a round photo, name, role and a short word. */
 function LeaderCard({ l, delay = 0 }: { l: (typeof leadership)[number]; delay?: number }) {
   return (
     <li className="leader reveal" style={{ transitionDelay: `${delay}ms` }}>
       <div className="leader__photo">
         {l.image
-          ? <img src={`${l.image}.webp`} srcSet={`${l.image}-480.webp 480w, ${l.image}.webp 800w`} sizes="(max-width: 640px) 90vw, (max-width: 960px) 45vw, 360px" alt={`${l.name}, ${l.title}`} loading="lazy" decoding="async" width={800} height={1000} />
+          ? <img src={`${l.image}.webp`} srcSet={`${l.image}-480.webp 480w, ${l.image}.webp 800w`} sizes="180px" alt={`${l.name}, ${l.title}`} loading="lazy" decoding="async" width={800} height={1000} />
           : <div className="leader__soon"><LuUserRound aria-hidden /><span>Photo coming soon</span></div>}
       </div>
       <div className="leader__body">
@@ -77,7 +77,7 @@ function LeaderCard({ l, delay = 0 }: { l: (typeof leadership)[number]; delay?: 
 
 function Leadership() {
   return (
-    <section className="section section--soft" aria-labelledby="leaders-title">
+    <section className="section section--dark leaders-section" aria-labelledby="leaders-title">
       <div className="container">
         <SectionHead eyebrow="Leadership" title={<span id="leaders-title">Built by engineers.<br /> <span className="accent">Driven by vision.</span></span>} />
         <ul className="leaders">
@@ -115,8 +115,6 @@ export function About() {
         </div>
       </section>
 
-      {leadership.length > 0 && <Leadership />}
-
       <section className="section section--dark">
         <div className="container">
           <SectionHead eyebrow="Core goals" title="Vision & mission." />
@@ -134,6 +132,8 @@ export function About() {
       </section>
 
       <Certificates />
+
+      {leadership.length > 0 && <Leadership />}
 
       <section className="section section--soft">
         <div className="container">
