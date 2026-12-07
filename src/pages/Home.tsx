@@ -5,7 +5,7 @@ import { company, facts, REVIEW_MODE } from '../content/company'
 import { services } from '../content/expertise'
 import { solutions, industries, countries, projects, partners, sustainabilityThemes } from '../content/catalogue'
 import { WorldMap } from '../components/WorldMap'
-import { LuChevronLeft, LuChevronRight, LuCalendarDays } from 'react-icons/lu'
+import { LuChevronLeft, LuChevronRight, LuCalendarDays, LuImage } from 'react-icons/lu'
 import { news } from '../content/news'
 import { getLang } from '../i18n'
 
@@ -76,12 +76,22 @@ function NewsScreen() {
         >
           {news.map((p, k) => (
             <article key={p.slug} className={`news-slide ${k === i ? 'is-on' : ''}`} aria-roledescription="slide" aria-label={`${k + 1} of ${n}`} aria-hidden={k !== i}>
-              <img src={p.image} alt="" loading={k === 0 ? 'eager' : 'lazy'} decoding="async" />
-              <div className="news-slide__body">
-                <div className="news-slide__meta"><span className={`news-chip news-chip--${p.category.toLowerCase()}`}>{p.category}</span><span><LuCalendarDays aria-hidden style={{ verticalAlign: '-2px', marginInlineEnd: 6 }} />{fmt(p.date)}</span></div>
-                <h3>{p.title}</h3>
-                <p>{p.excerpt}</p>
-              </div>
+              {p.image
+                ? <img src={p.image} alt="" loading={k === 0 ? 'eager' : 'lazy'} decoding="async" />
+                : <div className="news-slide__empty" aria-hidden><LuImage /><span>Photo</span></div>}
+              {p.title ? (
+                <div className="news-slide__body">
+                  <div className="news-slide__meta"><span className={`news-chip news-chip--${p.category.toLowerCase()}`}>{p.category}</span>{p.date && <span><LuCalendarDays aria-hidden style={{ verticalAlign: '-2px', marginInlineEnd: 6 }} />{fmt(p.date)}</span>}</div>
+                  <h3>{p.title}</h3>
+                  {p.excerpt && <p>{p.excerpt}</p>}
+                </div>
+              ) : (
+                <div className="news-slide__body news-slide__body--empty">
+                  <div className="news-slide__meta"><span className="news-chip news-chip--empty">Category</span><span>Date</span></div>
+                  <h3>News title {k + 1}</h3>
+                  <p>A short line about the news will appear here.</p>
+                </div>
+              )}
             </article>
           ))}
           <div className="news-controls">
