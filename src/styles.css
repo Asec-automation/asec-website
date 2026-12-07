@@ -2079,10 +2079,7 @@ fieldset.ca-job__form:disabled input, fieldset.ca-job__form:disabled textarea, f
 
 /* ---- Leadership (About page): dark navy band, three equal cards with round photos ---- */
 .leaders-section { position: relative; overflow: hidden; background: radial-gradient(900px 420px at 15% 0%, rgba(28,117,188,.35), transparent 60%), radial-gradient(700px 380px at 95% 100%, rgba(28,117,188,.22), transparent 60%), var(--navy-950); }
-.leaders { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(18px, 2.4vw, 28px); max-width: 980px; }
-/* CEO and COO side by side on top; the Technical Director centred on the row below */
-.leader { grid-column: span 2; }
-.leader:nth-child(3) { grid-column: 2 / span 2; }
+.leaders { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 2.4vw, 28px); }
 .leader { display: flex; flex-direction: column; align-items: center; text-align: center; padding: clamp(28px, 3vw, 40px) clamp(22px, 2.4vw, 32px); background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.025)); border: 1px solid rgba(255,255,255,.12); border-radius: var(--radius-lg); transition: transform .35s var(--ease), border-color .35s var(--ease), background .35s var(--ease); }
 .leader:hover { transform: translateY(-6px); border-color: rgba(108,190,255,.45); background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04)); }
 .leader__photo { width: 148px; height: 148px; border-radius: 50%; overflow: hidden; flex: none; background: #eef2f8; box-shadow: 0 0 0 4px var(--navy-950), 0 0 0 6px var(--blue), 0 18px 40px rgba(0,0,0,.35); }
@@ -2096,4 +2093,5 @@ fieldset.ca-job__form:disabled input, fieldset.ca-job__form:disabled textarea, f
 .leader__quote { order: 3; margin: 18px 0 0; padding: 18px 0 0; border-top: 1px solid rgba(255,255,255,.12); width: 100%; }
 .leader__quote svg { display: block; width: 28px; height: 28px; margin: 0 auto 10px; color: var(--cyan); opacity: .6; }
 .leader__quote p { margin: 0; font-size: 15.5px; line-height: 1.7; font-style: italic; color: rgba(214,232,255,.85); text-wrap: pretty; }
-@media (max-width: 640px) { .leaders { grid-template-columns: minmax(0, 1fr); max-width: 440px; } .leader, .leader:nth-child(3) { grid-column: auto; } }
+@media (max-width: 960px) { .leaders { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .leaders { grid-template-columns: minmax(0, 1fr); max-width: 440px; margin-inline: auto; } }
