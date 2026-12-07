@@ -22,7 +22,6 @@ export const NAV: NavItem[] = [
   { label: 'Projects', to: '/projects' },
   { label: 'Partners', to: '/partners' },
   { label: 'Global Presence', to: '/global-presence' },
-  { label: 'News', to: '/news' },
   { label: 'Careers', to: '/careers' },
 ]
 

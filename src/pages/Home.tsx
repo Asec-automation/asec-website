@@ -5,6 +5,9 @@ import { company, facts, REVIEW_MODE } from '../content/company'
 import { services } from '../content/expertise'
 import { solutions, industries, countries, projects, partners, sustainabilityThemes } from '../content/catalogue'
 import { WorldMap } from '../components/WorldMap'
+import { LuChevronLeft, LuChevronRight, LuCalendarDays } from 'react-icons/lu'
+import { news } from '../content/news'
+import { getLang } from '../i18n'
 
 function Hero() {
   return (
@@ -42,6 +45,57 @@ function WhoWeAre() {
         <div className="reveal" style={{ display: 'grid', gap: 18 }}>
           <div className="stats-2x2"><Stats items={facts.stats.filter((x) => !/countr|business units/i.test(x.label))} /></div>
           <div className="cert-strip"><strong>CERTIFIED</strong>{facts.certifications.map((c) => <span key={c}>{c}</span>)}</div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** Sliding news screen: one big story at a time, moving on every 6 s (paused on hover/focus). */
+const SLIDE_MS = 6000
+function NewsScreen() {
+  const [i, setI] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const touchX = React.useRef<number | null>(null)
+  const n = news.length
+  const go = (k: number) => setI(((k % n) + n) % n)
+  const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString(getLang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  if (!n) return null
+  return (
+    <section className="section" aria-labelledby="news-title">
+      <div className="container">
+        <SectionHead eyebrow="News & highlights" title={<span id="news-title">What’s new <span className="accent">at ASEC.</span></span>} />
+        <div
+          className={`news-screen reveal ${paused ? 'is-paused' : ''}`} style={{ ['--news-ms' as string]: `${SLIDE_MS}ms` }}
+          role="region" aria-roledescription="carousel" aria-label="Latest news"
+          onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
+          onKeyDown={(e) => { if (e.key === 'ArrowRight') go(i + 1); if (e.key === 'ArrowLeft') go(i - 1) }}
+          onTouchStart={(e) => { touchX.current = e.touches[0].clientX }}
+          onTouchEnd={(e) => { if (touchX.current == null) return; const dx = e.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1)); touchX.current = null }}
+        >
+          {news.map((p, k) => (
+            <article key={p.slug} className={`news-slide ${k === i ? 'is-on' : ''}`} aria-roledescription="slide" aria-label={`${k + 1} of ${n}`} aria-hidden={k !== i}>
+              <img src={p.image} alt="" loading={k === 0 ? 'eager' : 'lazy'} decoding="async" />
+              <div className="news-slide__body">
+                <div className="news-slide__meta"><span className={`news-chip news-chip--${p.category.toLowerCase()}`}>{p.category}</span><span><LuCalendarDays aria-hidden style={{ verticalAlign: '-2px', marginInlineEnd: 6 }} />{fmt(p.date)}</span></div>
+                <h3>{p.title}</h3>
+                <p>{p.excerpt}</p>
+              </div>
+            </article>
+          ))}
+          <div className="news-controls">
+            <div className="news-dots">
+              {news.map((p, k) => (
+                <button key={p.slug} className={`news-dot ${k === i ? 'is-on' : k < i ? 'is-done' : ''}`} aria-label={`Show news ${k + 1}`} aria-current={k === i} onClick={() => go(k)}>
+                  <i key={k === i ? `on-${i}` : 'off'} onAnimationEnd={() => go(i + 1)} />
+                </button>
+              ))}
+            </div>
+            <span className="news-count"><strong>{String(i + 1).padStart(2, '0')}</strong> / {String(n).padStart(2, '0')}</span>
+            <button className="news-arrow" aria-label="Previous news" onClick={() => go(i - 1)}><LuChevronLeft aria-hidden /></button>
+            <button className="news-arrow" aria-label="Next news" onClick={() => go(i + 1)}><LuChevronRight aria-hidden /></button>
+          </div>
         </div>
       </div>
     </section>
@@ -112,6 +166,7 @@ export default function Home() {
     <>
       <Hero />
       <WhoWeAre />
+      <NewsScreen />
       <FeaturedProjects />
       <Partners />
       <Clients />
