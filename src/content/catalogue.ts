@@ -145,7 +145,7 @@ export const jobs: Job[] = []
 export interface Leader { name: string; title: string; quote: string; image: string; bio?: string; linkedin?: string }
 export const leadership: Leader[] = [
   { name: 'Mohammed Abdelrazek', title: 'Chief Executive Officer', quote: 'For more than 25 years we have built our name one project at a time. Our promise stays the same: engineer it right, deliver it safely and stand behind it.', image: '' },
-  { name: 'Ahmed Zaki', title: 'Chief Operating Officer', quote: 'Technology is our tool, engineering is our discipline and industry is our arena. We exist to make the plants that power nations run smarter, safer and stronger.', image: '/images/about/leaders/coo' },
+  { name: 'Ahmed Zaki', title: 'Chief Operating Officer', quote: 'At ASEC Automation, our strategy is to take on more complex industrial projects by building on our expertise in automation and engineering. We stay close to the work, make decisions early, and hold ourselves accountable for safe, reliable delivery.', image: '/images/about/leaders/coo' },
   { name: 'Haytham Sobhi', title: 'Technical Director', quote: 'Good automation is invisible. We design systems that run reliably for decades, so our clients can focus on running their plants better.', image: '/images/about/leaders/technical-director' },
 ]
 
