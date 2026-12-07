@@ -144,9 +144,9 @@ export const jobs: Job[] = []
 /** Leadership on the About page. image: '' shows a "photo coming soon" placeholder. quote: a short word from them. */
 export interface Leader { name: string; title: string; quote: string; image: string; bio?: string; linkedin?: string }
 export const leadership: Leader[] = [
-  { name: 'Mohammed Abdelrazek', title: 'Chief Executive Officer', quote: 'For more than 25 years we have built our name one project at a time. Our promise stays the same: engineer it right, deliver it safely and stand behind it.', image: '' },
+  { name: 'Mohammed Abdelrazek', title: 'Chief Executive Officer', quote: 'Since 1997, ASEC has engineered the systems behind the industries that build nations. Our ambition is clear: to be the region’s most trusted name in industrial automation, where every project we deliver sets the standard for the next.', image: '' },
   { name: 'Ahmed Zaki', title: 'Chief Operating Officer', quote: 'At ASEC Automation, our strategy is to take on more complex industrial projects by building on our expertise in automation and engineering. We stay close to the work, make decisions early, and hold ourselves accountable for safe, reliable delivery.', image: '/images/about/leaders/coo' },
-  { name: 'Haytham Sobhi', title: 'Technical Director', quote: 'Good automation is invisible. We design systems that run reliably for decades, so our clients can focus on running their plants better.', image: '/images/about/leaders/technical-director' },
+  { name: 'Haytham Sobhi', title: 'Technical Director', quote: 'Engineering excellence is not a slogan; it is how we work every day. From first design to final commissioning, we apply proven technology with rigour, so every system we build is safe, reliable and ready for the future.', image: '/images/about/leaders/technical-director' },
 ]
 
 /* ============================================================================
