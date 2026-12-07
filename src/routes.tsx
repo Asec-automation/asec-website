@@ -6,6 +6,7 @@ import { Expertise, ServiceDetail, Solutions, Industries, Cement, Innovation } f
 import { Projects, ProjectDetail, GlobalPresence, Careers, Contact, Privacy, Terms, Cookies } from './pages/Engage'
 import { myProjects } from './content/my-projects'
 import NotFound from './pages/NotFound'
+import { News } from './pages/News'
 import { services } from './content/expertise'
 
 export interface RouteDef { path: string; title: string; description: string; render: () => React.ReactNode; image?: string; type?: 'website' | 'article'; noindex?: boolean }
@@ -20,6 +21,7 @@ const base: RouteDef[] = [
   { path: '/about', title: 'About ASEC', description: 'Who we are: engineering and automation expertise for industrial operations.', render: () => <About /> },
   { path: '/projects', title: 'Projects', description: 'Approved project case studies.', render: () => <Projects /> },
   { path: '/global-presence', title: 'Global Presence', description: 'An international industrial perspective — interactive map.', render: () => <GlobalPresence /> },
+  { path: '/news', title: 'News & Highlights', description: 'ASEC Automation news: projects, events, partnerships and milestones.', render: () => <News /> },
   { path: '/partners', title: 'Partners & Technologies', description: 'Our technology ecosystem.', render: () => <Partners /> },
   { path: '/careers', title: 'Careers', description: 'Careers in industrial automation and engineering.', render: () => <Careers /> },
   { path: '/contact', title: 'Contact Us', description: 'Contact ASEC Automation about industrial automation and engineering opportunities.', render: () => <Contact /> },
