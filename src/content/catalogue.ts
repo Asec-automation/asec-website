@@ -141,8 +141,13 @@ export const workshopPhotos = [
 export interface Job { slug: string; title: string; location: string; type: string; department: string; summary: string; responsibilities: string[]; requirements: string[]; applyEmail?: string }
 export const jobs: Job[] = []
 
-export interface Leader { name: string; title: string; bio: string; image: string; linkedin?: string }
-export const leadership: Leader[] = []
+/** Leadership on the About page. image: '' shows a "photo coming soon" placeholder. quote: a short word from them. */
+export interface Leader { name: string; title: string; quote: string; image: string; bio?: string; linkedin?: string }
+export const leadership: Leader[] = [
+  { name: 'Mohammed Abdelrazek', title: 'Chief Executive Officer', quote: 'For more than 25 years we have built our name one project at a time. Our promise stays the same: engineer it right, deliver it safely and stand behind it.', image: '' },
+  { name: 'Ahmed Zaki', title: 'Chief Operating Officer', quote: 'Technology moves fast. Industry cannot afford to stand still. We turn advanced engineering into plants that run harder, safer and smarter, and we do not stop until every system performs exactly as promised.', image: '/images/about/leaders/coo' },
+  { name: 'Haytham Sobhi', title: 'Technical Director', quote: 'Good automation is invisible. We design systems that run reliably for decades, so our clients can focus on running their plants better.', image: '/images/about/leaders/technical-director' },
+]
 
 /* ============================================================================
    DRAFT VALUES / NARRATIVE (pending approval)

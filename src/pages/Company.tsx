@@ -1,9 +1,9 @@
 import React from 'react'
-import { LuDownload, LuFileText } from 'react-icons/lu'
+import { LuDownload, LuFileText, LuUserRound, LuQuote } from 'react-icons/lu'
 import { Link } from '../lib/router'
 import { Img, Arrow, SectionHead, StatusBadge, CTASection, EmptyState, PageHero, Icon, Gallery, Stats, PartnerTile, PhotoTiles } from '../components/ui'
 import { company, facts, REVIEW_MODE } from '../content/company'
-import { countries, partners, sustainabilityThemes, workshopPhotos, mainPartners, strategicSuppliers, type Partner } from '../content/catalogue'
+import { leadership, countries, partners, sustainabilityThemes, workshopPhotos, mainPartners, strategicSuppliers, type Partner } from '../content/catalogue'
 import { services } from '../content/expertise'
 import { WorldMap } from '../components/WorldMap'
 import { toolGroups } from '../content/software'
@@ -57,6 +57,37 @@ export function Certificates() {
 }
 
 /* ============================== ABOUT ============================== */
+/** The leadership team: one card per row, all the same size, each with a photo, a short word, role and name. */
+function LeaderCard({ l, delay = 0 }: { l: (typeof leadership)[number]; delay?: number }) {
+  return (
+    <li className="leader reveal" style={{ transitionDelay: `${delay}ms` }}>
+      <div className="leader__photo">
+        {l.image
+          ? <img src={`${l.image}.webp`} srcSet={`${l.image}-480.webp 480w, ${l.image}.webp 800w`} sizes="(max-width: 680px) 90vw, 300px" alt={`${l.name}, ${l.title}`} loading="lazy" decoding="async" width={800} height={1000} />
+          : <div className="leader__soon"><LuUserRound aria-hidden /><span>Photo coming soon</span></div>}
+      </div>
+      <div className="leader__body">
+        {l.quote && <blockquote className="leader__quote"><LuQuote aria-hidden /><p>{l.quote}</p></blockquote>}
+        <span className="leader__role">{l.title}</span>
+        <h3 className="leader__name">{l.name}</h3>
+      </div>
+    </li>
+  )
+}
+
+function Leadership() {
+  return (
+    <section className="section section--soft" aria-labelledby="leaders-title">
+      <div className="container">
+        <SectionHead eyebrow="Leadership" title={<span id="leaders-title">Experience at the helm. <span className="accent">Engineering at heart.</span></span>} />
+        <ul className="leaders">
+          {leadership.map((l, i) => <LeaderCard key={l.title} l={l} delay={i * 90} />)}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
 export function About() {
   return (
     <>
@@ -83,6 +114,8 @@ export function About() {
           </div>
         </div>
       </section>
+
+      {leadership.length > 0 && <Leadership />}
 
       <section className="section section--dark">
         <div className="container">
