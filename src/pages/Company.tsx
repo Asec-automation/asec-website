@@ -79,7 +79,7 @@ function Leadership() {
   return (
     <section className="section section--dark leaders-section" aria-labelledby="leaders-title">
       <div className="container">
-        <SectionHead eyebrow="Leadership" title={<span id="leaders-title">Built by engineers.<br /> <span className="accent">Driven by vision.</span></span>} />
+        <SectionHead eyebrow="Leadership" title={<span id="leaders-title">Leading ASEC from<br /> <span className="accent">the control room to the site.</span></span>} />
         <ul className="leaders">
           {leadership.map((l, i) => <LeaderCard key={l.title} l={l} delay={i * 90} />)}
         </ul>
