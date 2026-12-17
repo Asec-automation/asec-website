@@ -76,7 +76,7 @@ export function Projects() {
               <ProjectCard key={p.slug} p={p} />
             ))}</div>
           )}
-          <div style={{ marginTop: 'clamp(70px, 9vw, 110px)' }} id="clients">
+          <div style={{ marginTop: 'var(--section)' }} id="clients">
             <SectionHead eyebrow="Our clients" title="Clients across eight sectors." lead="A selection of the clients ASEC Automation has worked with across cement, energy, industry, infrastructure and the public sector." />
             <div className="client-groups">
               {clientGroups.map((g) => (
@@ -87,7 +87,7 @@ export function Projects() {
               ))}
             </div>
           </div>
-          <div style={{ marginTop: 80 }}>
+          <div style={{ marginTop: 'var(--section)' }}>
             <SectionHead eyebrow="Project photos" title="Worldwide projects." lead="Photos from ASEC project sites." />
             <Gallery items={projectPhotos} />
           </div>
@@ -341,7 +341,7 @@ export function Careers() {
     <>
       <PageHero image="CAREERS_HERO_01" eyebrow="Careers" crumbs={[{ label: 'Careers' }]}
         title={<>Build the future of <span className="accent">industrial automation.</span></>} lead="Join engineers and specialists who work where technology meets heavy industry." />
-      <section className="section" style={{ paddingBottom: 'clamp(48px, 5vw, 72px)' }}>
+      <section className="section">
         <div className="container split">
           <div className="reveal" style={{ display: 'grid', gap: 20 }}>
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}><span className="eyebrow">Culture</span><StatusBadge status="proposed" /></div>
@@ -357,7 +357,7 @@ export function Careers() {
           <Img id="CAREERS_CULTURE_01" style={{ aspectRatio: '4/3' }} />
         </div>
       </section>
-      <section className="section section--soft" id="openings" style={{ paddingTop: 'clamp(48px, 5vw, 72px)' }}>
+      <section className="section section--soft" id="openings">
         <div className="container">
           <SectionHead eyebrow="Open positions" title="Current openings." />
           {jobs.length > 3 && <div className="toolbar" role="search"><label className="sr-only" htmlFor="jq">Search jobs</label><input id="jq" placeholder="Search by title, location or department…" value={q} onChange={(e) => setQ(e.target.value)} /></div>}

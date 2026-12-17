@@ -129,7 +129,7 @@ export function WorldMap({
               <circle r={16} fill="url(#glow)" />
               <circle className="pulse" r={6} fill="none" stroke={markerColor(c)} strokeWidth={1.2} />
               <circle className="core" r={c.relationship === 'Office' ? 5.4 : 4.2} fill={markerColor(c)} stroke="#040f47" strokeWidth={1.5} />
-              {(c.featured || on) && <text x={9} y={-9} fill="#fff" fontSize={on ? 14 : 12} fontWeight={700} fontFamily="Montserrat, sans-serif" style={{ paintOrder: 'stroke', stroke: '#040f47', strokeWidth: 3 }}>{c.name}</text>}
+              {(c.featured || on) && <text x={9} y={-9} fill="#fff" fontSize={on ? 14 : 12} fontWeight={700} fontFamily="Poppins, sans-serif" style={{ paintOrder: 'stroke', stroke: '#040f47', strokeWidth: 3 }}>{c.name}</text>}
             </g>
           )
         })}
