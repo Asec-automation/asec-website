@@ -40,8 +40,8 @@ export function CementDiagram() {
             <linearGradient id="kilnG" x1="0" x2="1"><stop offset="0" stopColor="#1c75bc" stopOpacity=".35" /><stop offset=".8" stopColor="#f59e0b" stopOpacity=".55" /><stop offset="1" stopColor="#c11718" stopOpacity=".6" /></linearGradient>
           </defs>
           <rect width="910" height="540" fill="url(#grid)" />
-          <text x="30" y="40" fill="rgba(255,255,255,.45)" fontSize="11" letterSpacing="2" fontFamily="Montserrat, sans-serif">RAW MATERIAL & PYROPROCESSING</text>
-          <text x="30" y="428" fill="rgba(255,255,255,.45)" fontSize="11" letterSpacing="2" fontFamily="Montserrat, sans-serif">FINISH, DISPATCH & SUPPORT</text>
+          <text x="30" y="40" fill="rgba(255,255,255,.45)" fontSize="11" letterSpacing="2" fontFamily="Poppins, sans-serif">RAW MATERIAL & PYROPROCESSING</text>
+          <text x="30" y="428" fill="rgba(255,255,255,.45)" fontSize="11" letterSpacing="2" fontFamily="Poppins, sans-serif">FINISH, DISPATCH & SUPPORT</text>
           <line x1="20" y1="410" x2="890" y2="410" stroke="rgba(255,255,255,.08)" />
           {FLOWS.map((d) => <path key={d} d={d} className="cement__flow" stroke="#5aa6e6" strokeWidth="1.6" fill="none" markerEnd="url(#arr)" />)}
           <path d="M295,440 L295,410 M455,236 L455,410" stroke="rgba(90, 166, 230,.25)" strokeDasharray="2 5" fill="none" />
@@ -68,7 +68,7 @@ export function CementDiagram() {
                 {n.id === 'kiln' && [0.2, 0.5, 0.8].map((f) => <line key={f} x1={n.x + n.w * f} y1={n.y} x2={n.x + n.w * f} y2={n.y + n.h} stroke="rgba(255,255,255,.25)" />)}
                 <text
                   x={cx} y={n.id === 'preheater' || n.id === 'calciner' ? n.y + n.h - 12 : cy + 5}
-                  textAnchor="middle" fill="#fff" fontSize={13} fontWeight={700} fontFamily="Montserrat, sans-serif"
+                  textAnchor="middle" fill="#fff" fontSize={13} fontWeight={700} fontFamily="Poppins, sans-serif"
                   style={{ paintOrder: 'stroke', stroke: '#030b38', strokeWidth: 3 }}
                 >{SHORT[n.id]}</text>
               </g>
