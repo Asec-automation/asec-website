@@ -56,7 +56,7 @@ export function ContactForm({ variant = 'general' }: { variant?: 'general' | 'bu
     }
     // 2) Email copy through FormSubmit (best effort).
     try {
-      const res = await fetch(company.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ ...payload, formType: variant, _subject: `Website inquiry — ${payload.category || 'General'} — ${payload.name}`, _template: 'table', _captcha: 'false', _replyto: payload.email }) })
+      const res = await fetch(company.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ ...payload, formType: variant, _subject: `Website inquiry — ${payload.category || 'General'} — ${payload.name}`, _template: 'table', _captcha: 'false', _replyto: payload.email, ...(company.inquiryCc ? { _cc: company.inquiryCc } : {}) }) })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || String((data as { success?: unknown }).success) === 'false') throw new Error(String((data as { message?: unknown }).message || `Error ${res.status}`))
       saved = true

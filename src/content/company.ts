@@ -58,6 +58,8 @@ export const company = {
    */
   /** Contact form → emails contact@ via FormSubmit (activate once from the first email received). */
   formEndpoint: 'https://formsubmit.co/ajax/contact@asecautomation.com',
+  /** Also emailed a copy of every business inquiry (CC). Comma-separated; empty = nobody. */
+  inquiryCc: 'Mahmoud.Hussen@asecautomation.com',
   /**
    * Careers applications with CV upload. Use a form service that accepts file
    * uploads and stores them privately (e.g. Basin, Getform or Formspree paid plan).
