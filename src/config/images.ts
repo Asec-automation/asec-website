@@ -178,7 +178,7 @@ export const ALT: Record<string, string> = {
   EXPERTISE_TESTING_01: 'Engineer running online motor and power-quality tests on a rugged laptop, with a thermal camera on the motor',
   EXPERTISE_MOTORS_01: 'Technician inspecting an MV motor stator winding, with the rotor and test instruments on the workbench',
   EXPERTISE_EAI_01: 'Cement plant with electrical panels, field instruments and a motor-driven pump in the foreground and the preheater tower and kiln behind',
-  ABOUT_HSE_01: 'HSE safety briefing for ASEC Automation technicians in hard hats and blue coveralls in a workshop',
+  ABOUT_HSE_01: 'ASEC Automation technicians in safety vests working on electrical control panels',
   ABOUT_PEOPLE_01: 'Site team setting cable spacers in a trench',
   GLOBAL_EGYPT_01: 'Illustration: dot map centred on Egypt',
   GLOBAL_SAUDI_01: 'Illustration: dot map centred on Saudi Arabia',

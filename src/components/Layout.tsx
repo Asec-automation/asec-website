@@ -19,6 +19,7 @@ declare const __ROUTER_MODE__: 'history' | 'hash'
 export const NAV: NavItem[] = [
   { label: 'Home', to: '/' },
   { label: 'About', to: '/about' },
+  { label: 'Leadership', to: '/leadership' },
   { label: 'Projects', to: '/projects' },
   { label: 'Partners', to: '/partners' },
   { label: 'Global Presence', to: '/global-presence' },
@@ -156,6 +157,7 @@ export function Footer() {
             <h4>Company</h4>
             <ul>
               <li><Link to="/about">About ASEC</Link></li>
+              <li><Link to="/leadership">Leadership</Link></li>
               <li><Link to="/projects">Projects</Link></li>
               <li><Link to="/global-presence">Global Presence</Link></li>
               <li><Link to="/partners">Partners & Technologies</Link></li>

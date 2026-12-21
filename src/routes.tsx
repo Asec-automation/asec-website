@@ -1,7 +1,7 @@
 import { t } from './i18n'
 import React from 'react'
 import Home from './pages/Home'
-import { About, Sustainability, Partners } from './pages/Company'
+import { About, Sustainability, Partners, LeadershipPage } from './pages/Company'
 import { Expertise, ServiceDetail, Solutions, Industries, Cement, Innovation } from './pages/Capabilities'
 import { Projects, ProjectDetail, GlobalPresence, Careers, Contact, Privacy, Terms, Cookies } from './pages/Engage'
 import { myProjects } from './content/my-projects'
@@ -18,6 +18,7 @@ const base: RouteDef[] = [
   { path: '/business/admin', title: 'Business inquiries', description: 'Sign in to read business inquiries.', render: () => <BusinessAdmin />, noindex: true },
   { path: '/', title: 'ASEC Automation — Engineering Intelligence. Automating Industry.', description: 'Industrial automation, process control and engineering expertise with a strong focus on cement plant automation.', render: () => <Home /> },
   { path: '/about', title: 'About ASEC', description: 'Who we are: engineering and automation expertise for industrial operations.', render: () => <About /> },
+  { path: '/leadership', title: 'Leadership', description: 'The leadership behind every ASEC project: our CEO, COO and Senior Technical Director.', render: () => <LeadershipPage /> },
   { path: '/projects', title: 'Projects', description: 'Approved project case studies.', render: () => <Projects /> },
   { path: '/global-presence', title: 'Global Presence', description: 'An international industrial perspective — interactive map.', render: () => <GlobalPresence /> },
   { path: '/partners', title: 'Partners & Technologies', description: 'Our technology ecosystem.', render: () => <Partners /> },

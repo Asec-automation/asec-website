@@ -1,9 +1,9 @@
 import React from 'react'
-import { LuDownload, LuFileText } from 'react-icons/lu'
+import { LuDownload, LuFileText, LuUserRound, LuQuote } from 'react-icons/lu'
 import { Link } from '../lib/router'
 import { Img, Arrow, SectionHead, StatusBadge, CTASection, EmptyState, PageHero, Icon, Gallery, Stats, PartnerTile, PhotoTiles } from '../components/ui'
 import { company, facts, REVIEW_MODE } from '../content/company'
-import { countries, partners, sustainabilityThemes, workshopPhotos, mainPartners, strategicSuppliers, type Partner } from '../content/catalogue'
+import { leadership, countries, partners, sustainabilityThemes, workshopPhotos, mainPartners, strategicSuppliers, type Partner } from '../content/catalogue'
 import { services } from '../content/expertise'
 import { WorldMap } from '../components/WorldMap'
 import { toolGroups } from '../content/software'
@@ -57,6 +57,49 @@ export function Certificates() {
 }
 
 /* ============================== ABOUT ============================== */
+/** The leadership team on a dark navy band: three equal cards, each with a round photo, name, role and a short word. */
+function LeaderCard({ l, delay = 0 }: { l: (typeof leadership)[number]; delay?: number }) {
+  return (
+    <li className="leader reveal" style={{ transitionDelay: `${delay}ms` }}>
+      <div className="leader__photo">
+        {l.image
+          ? <img src={`${l.image}.webp`} srcSet={`${l.image}-480.webp 480w, ${l.image}.webp 800w`} sizes="180px" alt={`${l.name}, ${l.title}`} loading="lazy" decoding="async" width={800} height={1000} />
+          : <div className="leader__soon"><LuUserRound aria-hidden /><span>Photo coming soon</span></div>}
+      </div>
+      <div className="leader__body">
+        <span className="leader__role">{l.title}</span>
+        <h3 className="leader__name">{l.name}</h3>
+        {l.quote && <blockquote className="leader__quote"><LuQuote aria-hidden /><p>{l.quote}</p></blockquote>}
+      </div>
+    </li>
+  )
+}
+
+/** Leadership page (menu tab after About): a dark navy band with the heading and the three cards. */
+export function LeadershipPage() {
+  return (
+    <>
+      <section className="leaders-section leaders-page" aria-labelledby="leaders-title">
+        <div className="container">
+          <nav aria-label="Breadcrumb"><ol className="crumbs"><li><Link to="/">Home</Link></li><li><span aria-current="page">Leadership</span></li></ol></nav>
+          <SectionHead eyebrow="Leadership" title={<span id="leaders-title">The leadership behind<br /> <span className="accent">every ASEC project.</span></span>} />
+          <ul className="leaders">
+            {leadership.map((l, i) => <LeaderCard key={l.title} l={l} delay={i * 90} />)}
+          </ul>
+        </div>
+      </section>
+      <section className="section section--soft">
+        <div className="container">
+          <SectionHead eyebrow="About ASEC" title={<>A regional pioneer <span className="accent">since {facts.founded}.</span></>}
+            lead="An integrated electrical and automation EPC contractor, and a member of the ASEC Holding family."
+            aside={<Link to="/about" className="btn btn--blue">Discover our story <Arrow /></Link>} />
+        </div>
+      </section>
+      <CTASection />
+    </>
+  )
+}
+
 export function About() {
   return (
     <>
@@ -91,7 +134,7 @@ export function About() {
             <div className="x-card reveal"><span className="eyebrow">Vision</span><h3 className="h3">{facts.vision}</h3></div>
             <div className="x-card reveal"><span className="eyebrow">Mission</span><h3 className="h3">{facts.mission}</h3></div>
           </div>
-          <div style={{ marginTop: 70 }}>
+          <div style={{ marginTop: 'var(--section)' }}>
             <SectionHead eyebrow="Background & milestones" title="From 1997 to now." />
             <div className="timeline reveal">
               {facts.milestones.map((m) => <div key={m.year}><b>{m.year}</b><h3 className="h3">{m.title}</h3><p style={{ color: 'rgba(255,255,255,.7)' }}>{m.text}</p></div>)}
@@ -101,6 +144,7 @@ export function About() {
       </section>
 
       <Certificates />
+
 
       <section className="section section--soft">
         <div className="container">
@@ -117,7 +161,7 @@ export function About() {
               </div>
             ))}
           </div>
-          <div style={{ marginTop: 'clamp(60px, 8vw, 100px)' }}>
+          <div style={{ marginTop: 'var(--section)' }}>
             <SectionHead eyebrow="Business sectors" title="Nine sectors. One integrated contractor." />
             <ul className="sector-grid">
               {facts.sectors.map((t, i) => (

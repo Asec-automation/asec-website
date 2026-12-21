@@ -82,7 +82,7 @@ const orgLd = {
   name: 'ASEC Automation', alternateName: 'ASA', url: siteUrl || undefined,
   logo: `${siteUrl}/images/brand/logo-dark-full.png`, image: `${siteUrl}/images/brand/logo-dark-full.png`,
   description: 'Industrial automation, electrical and control systems engineering, LV panel building and PV solar EPC for heavy industry across the Middle East and Africa.',
-  email: 'contact@asecautomation.com', telephone: '+20 106 564 8082',
+  email: 'contact@asecautomation.com', telephone: '+20 106 998 9646',
   address: { '@type': 'PostalAddress', streetAddress: '9 Street 286, New Maadi', addressLocality: 'Cairo', postalCode: '4234220', addressCountry: 'EG' },
   sameAs: ['https://www.linkedin.com/company/3069601/'],
   areaServed: ['Egypt', 'Saudi Arabia', 'United Arab Emirates', 'Libya', 'Middle East', 'Africa'],
@@ -118,7 +118,7 @@ ${SINGLE ? '' : `<meta http-equiv="Content-Security-Policy" content="${CSP}" />`
 <link rel="apple-touch-icon" href="/images/brand/apple-touch-icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
 ${p === '/' ? `<script type="application/ld+json">${JSON.stringify(orgLd)}</script>` : ''}
 ${p === '/' && gVerify && !SINGLE ? `<meta name="google-site-verification" content="${gVerify}" />` : ''}
 ${cfToken && !SINGLE ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${JSON.stringify({ token: cfToken })}'></script>` : ''}

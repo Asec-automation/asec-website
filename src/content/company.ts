@@ -29,8 +29,8 @@ export const company = {
   contact: {
     email: 'contact@asecautomation.com',
     hrEmail: 'careers@asecautomation.com',
-    phone: '+20 106 564 8082',
-    phoneHref: '+201065648082',
+    phone: '+20 106 998 9646',
+    phoneHref: '+201069989646',
     address: '9 Street 286, New Maadi, Cairo 4234220, Egypt',
     website: 'www.asecautomation.com',
     status: 'confirmed' as Status,
@@ -58,6 +58,8 @@ export const company = {
    */
   /** Contact form → emails contact@ via FormSubmit (activate once from the first email received). */
   formEndpoint: 'https://formsubmit.co/ajax/contact@asecautomation.com',
+  /** Also emailed a copy of every business inquiry (CC). Comma-separated; empty = nobody. */
+  inquiryCc: 'Mahmoud.Hussen@asecautomation.com',
   /**
    * Careers applications with CV upload. Use a form service that accepts file
    * uploads and stores them privately (e.g. Basin, Getform or Formspree paid plan).
@@ -65,7 +67,7 @@ export const company = {
    */
   careersEndpoint: 'https://formsubmit.co/careers@asecautomation.com',
   /** WhatsApp number in international format, digits only (e.g. '201001234567'). Empty = button hidden. */
-  whatsapp: '201065648082', // +20 106 564 8082 — digits only, used for the WhatsApp chat button
+  whatsapp: '201069989646', // +20 106 998 9646 — digits only, used for the WhatsApp chat button
   /** Public site URL, used for canonical links and the sitemap. */
   /** Public web address. Change to 'https://www.asecautomation.com' when the domain is connected. */
   siteUrl: 'https://www.asecautomation.com',
