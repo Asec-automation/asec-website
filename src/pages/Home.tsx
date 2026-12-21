@@ -57,7 +57,8 @@ function NewsScreen() {
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
   const touchX = React.useRef<number | null>(null)
-  const n = news.length
+  const items = news.filter((p) => p.title)
+  const n = items.length
   const go = (k: number) => setI(((k % n) + n) % n)
   const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString(getLang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
   if (!n) return null
@@ -66,7 +67,7 @@ function NewsScreen() {
       <div className="container">
         <SectionHead eyebrow="News & highlights" title={<span id="news-title">What’s new <span className="accent">at ASEC.</span></span>} />
         <div
-          className={`news-screen reveal ${paused ? 'is-paused' : ''}`} style={{ ['--news-ms' as string]: `${SLIDE_MS}ms` }}
+          className={`news-screen news-screen--bottom reveal ${paused ? 'is-paused' : ''}`} style={{ ['--news-ms' as string]: `${SLIDE_MS}ms` }}
           role="region" aria-roledescription="carousel" aria-label="Latest news"
           onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
           onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
@@ -74,10 +75,10 @@ function NewsScreen() {
           onTouchStart={(e) => { touchX.current = e.touches[0].clientX }}
           onTouchEnd={(e) => { if (touchX.current == null) return; const dx = e.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1)); touchX.current = null }}
         >
-          {news.map((p, k) => (
+          {items.map((p, k) => (
             <article key={p.slug} className={`news-slide ${k === i ? 'is-on' : ''}`} aria-roledescription="slide" aria-label={`${k + 1} of ${n}`} aria-hidden={k !== i}>
               {p.image
-                ? <img src={p.image} alt="" loading={k === 0 ? 'eager' : 'lazy'} decoding="async" />
+                ? <img src={p.image} alt={p.title} loading={k === 0 ? 'eager' : 'lazy'} decoding="async" />
                 : <div className="news-slide__empty" aria-hidden><LuImage /><span>Photo</span></div>}
               {p.title ? (
                 <div className="news-slide__body">
@@ -94,9 +95,9 @@ function NewsScreen() {
               )}
             </article>
           ))}
-          <div className="news-controls">
+          {n > 1 && <div className="news-controls">
             <div className="news-dots">
-              {news.map((p, k) => (
+              {items.map((p, k) => (
                 <button key={p.slug} className={`news-dot ${k === i ? 'is-on' : k < i ? 'is-done' : ''}`} aria-label={`Show news ${k + 1}`} aria-current={k === i} onClick={() => go(k)}>
                   <i key={k === i ? `on-${i}` : 'off'} onAnimationEnd={() => go(i + 1)} />
                 </button>
@@ -105,7 +106,7 @@ function NewsScreen() {
             <span className="news-count"><strong>{String(i + 1).padStart(2, '0')}</strong> / {String(n).padStart(2, '0')}</span>
             <button className="news-arrow" aria-label="Previous news" onClick={() => go(i - 1)}><LuChevronLeft aria-hidden /></button>
             <button className="news-arrow" aria-label="Next news" onClick={() => go(i + 1)}><LuChevronRight aria-hidden /></button>
-          </div>
+          </div>}
         </div>
       </div>
     </section>
