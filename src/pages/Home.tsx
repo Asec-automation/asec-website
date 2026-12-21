@@ -67,7 +67,7 @@ function NewsScreen() {
       <div className="container">
         <SectionHead eyebrow="News & highlights" title={<span id="news-title">What’s new <span className="accent">at ASEC.</span></span>} />
         <div
-          className={`news-screen news-screen--bottom reveal ${paused ? 'is-paused' : ''}`} style={{ ['--news-ms' as string]: `${SLIDE_MS}ms` }}
+          className={`news-screen news-screen--bottom${paused ? ' is-paused' : ''}`} style={{ ['--news-ms' as string]: `${SLIDE_MS}ms` }}
           role="region" aria-roledescription="carousel" aria-label="Latest news"
           onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
           onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
