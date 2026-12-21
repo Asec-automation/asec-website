@@ -11,6 +11,14 @@ export const newsCategories: NewsCategory[] = ['Projects', 'Events', 'Partnershi
 /** Newest first. Only stories with a title are shown on the site. */
 export const news: NewsPost[] = [
   {
+    slug: 'introducing-dastec-cem',
+    date: '',
+    category: 'Milestones',
+    title: 'Introducing DASTEC-CEM: AI for cement plants',
+    excerpt: 'Our AI platform for cement plants is now live: the mill and the kiln in live 3D, with AI guidance for steady quality, lower energy per ton and smoother clinker burning.',
+    image: '/images/news/dastec-cem-launch.webp',
+  },
+  {
     slug: 'south-valley-cement-signing',
     date: '',
     category: 'Partnerships',
