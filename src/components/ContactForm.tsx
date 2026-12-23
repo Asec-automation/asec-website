@@ -5,6 +5,7 @@ import { Arrow } from './ui'
 import { href } from '../lib/router'
 
 const CATEGORIES = ['General inquiry', 'Business / project inquiry', 'Industrial automation', 'Cement solutions', 'Partnerships', 'Careers', 'Other']
+const AREAS = company.businessAreas.map((b) => b.area)
 const DEPARTMENTS = ['No preference', 'Sales & business development', 'Engineering', 'Human resources', 'Management']
 
 type Values = Record<'name' | 'company' | 'email' | 'phone' | 'country' | 'category' | 'department' | 'subject' | 'message', string> & { consent: boolean; website: string }
@@ -15,7 +16,7 @@ function validate(v: Values) {
   if (v.name.trim().length < 2) e.name = 'Please enter your full name.'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email.trim())) e.email = 'Please enter a valid email address.'
   if (v.phone && !/^[+()\d\s-]{6,20}$/.test(v.phone)) e.phone = 'Please use digits, spaces, +, - or brackets only.'
-  if (!v.category) e.category = 'Please choose an inquiry category.'
+  if (!v.category) e.category = 'Please choose an option.'
   if (v.subject.trim().length < 3) e.subject = 'Please add a short subject.'
   if (v.message.trim().length < 20) e.message = 'Please write at least 20 characters.'
   if (v.message.length > 5000) e.message = 'Please keep your message under 5,000 characters.'
@@ -24,7 +25,7 @@ function validate(v: Values) {
 }
 
 export function ContactForm({ variant = 'general' }: { variant?: 'general' | 'business' }) {
-  const [v, setV] = useState<Values>({ ...empty, category: variant === 'business' ? 'Business / project inquiry' : '' })
+  const [v, setV] = useState<Values>({ ...empty })
   const [errors, setErrors] = useState<ReturnType<typeof validate>>({})
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error' | 'not-connected'>('idle')
   const [detail, setDetail] = useState('')
@@ -55,8 +56,9 @@ export function ContactForm({ variant = 'general' }: { variant?: 'general' | 'bu
       } catch { /* fall through */ }
     }
     // 2) Email copy through FormSubmit (best effort).
+    const cc = variant === 'business' ? company.businessAreas.find((b) => b.area === payload.category)?.cc || '' : ''
     try {
-      const res = await fetch(company.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ ...payload, formType: variant, _subject: `Website inquiry — ${payload.category || 'General'} — ${payload.name}`, _template: 'table', _captcha: 'false', _replyto: payload.email, ...(company.inquiryCc ? { _cc: company.inquiryCc } : {}) }) })
+      const res = await fetch(company.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ ...payload, formType: variant, _subject: `${variant === 'business' ? 'Business inquiry' : 'Website inquiry'} — ${payload.category || 'General'} — ${payload.name}`, _template: 'table', _captcha: 'false', _replyto: payload.email, ...(cc ? { _cc: cc } : {}) }) })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || String((data as { success?: unknown }).success) === 'false') throw new Error(String((data as { message?: unknown }).message || `Error ${res.status}`))
       saved = true
@@ -87,13 +89,19 @@ export function ContactForm({ variant = 'general' }: { variant?: 'general' | 'bu
       </div>
       <div className="form-row">
         {f('country', 'Country', <input {...a('country')} autoComplete="country-name" value={v.country} onChange={set('country')} />, false)}
-        {f('category', 'Inquiry category', (
-          <select {...a('category')} value={v.category} onChange={set('category')}>
-            <option value="">Select…</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        ))}
+        {variant === 'business'
+          ? f('category', 'Business area', (
+            <select {...a('category')} value={v.category} onChange={set('category')}>
+              <option value="">Select…</option>{AREAS.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          ))
+          : f('category', 'Inquiry category', (
+            <select {...a('category')} value={v.category} onChange={set('category')}>
+              <option value="">Select…</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          ))}
       </div>
-      {f('department', 'Department (optional)', <select {...a('department')} value={v.department} onChange={set('department')}>{DEPARTMENTS.map((c) => <option key={c}>{c}</option>)}</select>, false)}
+      {variant !== 'business' && f('department', 'Department (optional)', <select {...a('department')} value={v.department} onChange={set('department')}>{DEPARTMENTS.map((c) => <option key={c}>{c}</option>)}</select>, false)}
       {f('subject', 'Subject', <input {...a('subject')} value={v.subject} onChange={set('subject')} />)}
       {f('message', 'Message', <textarea {...a('message')} value={v.message} onChange={set('message')} maxLength={5000} />)}
       <div style={{ position: 'absolute', left: '-9999px' }} aria-hidden>
