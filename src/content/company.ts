@@ -64,8 +64,8 @@ export const company = {
    * Empty address = only contact@ gets it.
    */
   businessAreas: [
-    { area: 'Infrastructure', cc: '' /* Eng. Marina */ },
-    { area: 'Facility Management', cc: '' /* Eng. Marina */ },
+    { area: 'Infrastructure', cc: 'Marina.Maurice@asecautomation.com' },
+    { area: 'Facility Management', cc: 'Marina.Maurice@asecautomation.com' },
     { area: 'Industrial', cc: 'Mahmoud.Hussen@asecautomation.com' },
     { area: 'Automation', cc: 'Mahmoud.Hussen@asecautomation.com' },
     { area: 'Maintenance', cc: 'Mahmoud.Hussen@asecautomation.com' },
