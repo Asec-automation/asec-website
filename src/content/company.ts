@@ -69,6 +69,7 @@ export const company = {
     { area: 'Industrial', cc: 'Mahmoud.Hussen@asecautomation.com' },
     { area: 'Automation', cc: 'Mahmoud.Hussen@asecautomation.com' },
     { area: 'Maintenance', cc: 'Mahmoud.Hussen@asecautomation.com' },
+    { area: 'General', cc: '' }, // contact@ only
   ],
   /**
    * Careers applications with CV upload. Use a form service that accepts file
